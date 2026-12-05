@@ -4,7 +4,7 @@ Tags: installer, diagnostics, cluster one
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 4.0.6
+Stable tag: 4.0.8
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,13 @@ installs Turing first knows what it is about before any package lies on the node
 
 == Changelog ==
 
-The version history lives in the header comment of turing.php.
+The version history lives in the header comment of cluster-one-turing.php.
+
+= 4.0.8 =
+* Installer: a button “Alte Sicherung entfernen” under the mark. It shows what an earlier run left in the backup folder, asks for a tick, and removes the backups and the mark; what runs is not touched. Until 4.0.7 this needed FTP. Installer only: Turing Diagnostics stays at 4.0.7.
+
+= 4.0.7 =
+* The sweep of 4 December 2026, after a read-through. Installer: when laying a set fails, what ran before is switched on again (until 4.0.6 the old files came back but stayed switched off, under the words “everything taken back”); a new package that failed half-way no longer stays in the plugin folder; a backup left by an earlier run now stops the next run before anything is touched, and the mark stays. Pacioli witness: “switching after the first read” is no longer reported RED when no option row held the key and nothing was switched (NICHT GEMESSEN); a key travelling in the URL is masked in the request log; the report is shown only to those who may start the run; the texts describe Pacioli’s swap as it is (marker in the option row, key put into the outgoing request). why.txt: dated addition on the ban mechanism (Boden 1.24.0).
 
 = 4.0.6 =
 * Psi: why.txt's footers name the file by its new name (Boden 1.22.2); a correction in the header history (Diagnostics is numbered like its source). Nothing else.

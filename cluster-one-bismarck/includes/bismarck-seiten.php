@@ -278,6 +278,8 @@ function cluster_one_render_bismarck_rooms(): void {
        Paare zeigt, ein Weg, der etwas anderes tut als die Zeile behauptet.
        Was bleibt, sind die MELDUNGEN — das Loeschen kommt weiterhin hierher
        zurueck. */
+    /* 0.3.10: und eine Meldung mehr — wovon dieser Mensch in den letzten 30 Tagen genommen wurde. */
+    cluster_one_kreis_hinweis();
 }
 
 /* v0.9.43: cluster_one_bismarck_rooms_seite_liste() ist entfallen — die
@@ -314,6 +316,9 @@ function cluster_one_render_room_page(): void {
                 echo '<div class="wrap"><h1>' . esc_html((string) ($room['name'] ?? '')) . '</h1><p style="max-width:680px;opacity:.85;">' . esc_html__('This is an anteroom — letter-grade private (your own decision): no witnessed look-in, no configuration. The owner manages the guest list. A WordPress admin can always force access; the system refuses to make it comfortable.', 'cluster-one-bismarck') . '</p></div>';
                 return;
             }
+            /* 0.3.10: bevor der Raum fuer diesen Menschen „nicht gefunden" wird — wurde er herausgenommen?
+               Nur dann steht unten der Satz statt „Room not found."; fuer jeden anderen bleibt es bei v0.0.61. */
+            $c1_kv = cluster_one_kreis_vermerk_fuer_mich($room);
             $room = null;
         }
     }
@@ -326,7 +331,11 @@ function cluster_one_render_room_page(): void {
     <div class="wrap">
 <?php if (!$room) : ?>
             <h1><?php echo cluster_one_page_h1('Bismarck'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cluster_one_page_h1() gibt fertiges HTML zurueck (esc_html(Titel) + Hilfeblase) ?></h1>
+<?php if (isset($c1_kv) && is_array($c1_kv)) : /* 0.3.10: der Herausgenommene liest, was geschehen ist */ ?>
+            <p style="max-width:680px;"><?php echo esc_html(cluster_one_kreis_satz($c1_kv, 'room')); ?></p>
+<?php else : ?>
             <p style="opacity:.8;"><?php esc_html_e('Room not found.', 'cluster-one-bismarck'); ?></p>
+<?php endif; ?>
             <p><a href="<?php echo esc_url($back); ?>">&larr; <?php esc_html_e('Back to rooms', 'cluster-one-bismarck'); ?></a></p>
 <?php else : ?>
 <?php

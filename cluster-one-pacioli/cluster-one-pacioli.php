@@ -3,7 +3,7 @@
  * Plugin Name:       Cluster One — Pacioli
  * Plugin URI:        https://christianermisch.com/
  * Description:       Each AI identity sends only the API key its own owner deposited — no shared key, no shared bill — and no real key is ever stored in the options table: what stands there is a placeholder, exchanged for the real one only as the request goes out.
- * Version:           0.10.3
+ * Version:           0.10.5
  * Requires at least: 7.0
  * Requires PHP:      7.4
  * Author:            Christian Ermisch (Nemesus)
@@ -315,7 +315,10 @@ define( 'PACIOLI_NAME', $cluster_one_pacioli_name );
  * die Schreibstelle fuer das Register (werft, boden).
  * CV_BODEN_GEBAUT wird mit jeder Boden-Runde fortgeschrieben. */
 define( 'PACIOLI_WERFT', 'Nemesus' );
-define( 'PACIOLI_BODEN_GEBAUT', '1.23.0' );
+/* 0.10.4 (04.12.2026 abends, Neo), der Wisch: Boden 1.24.0; class-cv-ausfuhr.php prueft die Fassung im Leib;
+ * class-cv-admin.php sagt auf „Meine KIs", was mit dem Modell und mit einer zweiten KI beim selben Anbieter geschieht. */
+/* 0.10.5 (05.12.2026, Neo): Boden 1.25.0 — nur der Boden (kranz.php: eine Zeile mehr auf der System-Seite). */
+define( 'PACIOLI_BODEN_GEBAUT', '1.25.0' );
 
 /** Rollen der beiden KI-Kontotypen. */
 const PACIOLI_ROLE_PERSONA = 'ai_persona';

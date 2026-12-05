@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Cluster One — Turing Diagnostics
  * Description:       Reads a Cluster One node from the outside: which packages lie there and which ground (Boden) each carries, the stored state without its content (Spiegel), and the one question Pacioli cannot answer about itself — whether the key that leaves the server comes from an option row (Pacioli witness). Writes no option and no file. A tool beside the Cluster One suite; carries no Boden on purpose.
- * Version:           4.0.6
+ * Version:           4.0.7
  * Requires PHP:      7.4
  * Author:            Nemesus
  * License:           GPL-2.0-or-later
@@ -68,6 +68,14 @@
  * diagnostiziert, nicht heimlich veraendern. Das Dateisystem faellt nicht
  * unter diesen Satz, weil ein Mensch jeden einzelnen Zug ausloest und die
  * Liste vorher sieht.
+ *
+ * 4.0.7 (04.12.2026, Neo) — DER SATZ GILT FUER TURINGS EIGENE ZEILEN, NICHT FUER DAS,
+ * WAS ER WORDPRESS TUN LAESST. Der Installer schaltet Pakete ueber deactivate_plugins()
+ * und activate_plugin() aus und ein. WordPress schreibt dabei seine Option
+ * active_plugins, und beim Einschalten laeuft der Aktivierungshaken des Pakets, der
+ * schreiben darf, was er will. Turing selbst schreibt weiter keine Option; „NULL
+ * Datenbank-Schreibvorgaenge" stimmt fuer einen Lauf des Installers nicht. Die Seite
+ * des Installers nennt es seit heute unter den benannten Grenzen.
  *
  * GET laeuft durch — die Modell-Erkundung (/v1/models) kostet nichts und
  * verlaesst das Haus bei jedem normalen Aufruf ohnehin. POST wird gelesen und
@@ -364,6 +372,31 @@ function turing_version(): string {
     return isset($d['Version']) ? (string) $d['Version'] : '?';
 }
 }
+
+/* ==========================================================================
+   4.0.7 (04.12.2026 abends, Neo), DER WISCH — EINE DURCHSICHT, ELF ROTE ZEILEN, UND why.txt.
+   Nemesus: „du kannst auch gerne nochmal bei Turing reinsehen." Gelesen wurde die ganze Datei (ein Lese-Agent, danach
+   ich an jeder Stelle, die hier bewegt ist); vorgefuehrt mit zeuge-turing.php: 11 rot an 4.0.6, mit nachgestellter
+   Hand und nachgestelltem Client. Gegen WordPress ist nichts davon gemessen.
+   INSTALLER (I-Saetze):
+     1  Die Ruecknahme schaltet wieder ein, was sie abgeschaltet hat (neuer Griff 'wieder_an'); sie liest die Antwort
+        von 'zurueck'; bleibt etwas offen, bleibt die Marke und der Satz sagt es. Ein neues Paket, an dem das Legen
+        scheitert, bleibt nicht halb liegen.
+     2  Eine Sicherung von frueher haelt den Lauf an, BEVOR er etwas anfasst (neuer Griff 'sicherung_da'). Die Marke
+        sagt nicht mehr „Ein erneuter Lauf ueber denselben Satz stellt ihn her".
+     3  Zwei benannte Grenzen dazu (WordPress schreibt active_plugins; „unerwartete Ausgabe" zaehlt als nicht
+        eingeschaltet). Der Kopf der Datei sagt, wie weit „NULL Datenbank-Schreibvorgaenge" reicht.
+   ZEUGE (D-Saetze, also auch Diagnostics):
+     4  „Umschalten nach dem Lesen" ist NICHT GEMESSEN statt ROT, wenn keine Options-Zeile den Schluessel trug.
+     5  Ein Schluessel in der URL wird im Protokoll maskiert.
+     6  Der Bericht steht nur noch da, wo der Knopf stehen duerfte (meine Entscheidung, kippbar).
+     7  Die Saetze ueber Paciolis Tausch sagen, was Pacioli tut: Marke in der Zeile, Schluessel im ausgehenden Request.
+   NICHT ANGEFASST, benannt in der LIESMICH: Pacioli-GRUEN ist der Fall „in keiner Zeile gefunden"; ein unlesbarer
+   Familienordner blockt auch den Lauf, der ihn ersetzen wuerde; das Hangar-Urteil „geschuetzt" ruht auf dem
+   Dateinamen .htaccess; fuer das Aufraeumen einer alten Sicherung gibt es keinen Knopf.
+   why.txt (Boden 1.24.0): datierter Zusatz zur Bann-Mechanik, in beiden Sprachen. Die Datei liegt in beiden
+   Turing-Ordnern; Diagnostics heisst wie die Quelle: 4.0.7.
+   ========================================================================== */
 
 /* ==========================================================================
    4.0.6 (03.11.2026 nachmittags, Neo), RUNDE PSI — EINE RICHTIGSTELLUNG UND why.txt.
@@ -798,7 +831,14 @@ function turing_http_lauscher($pre, $args, $url) {
 
     $log['requests'][] = array(
         'ort'       => $ort,
-        'url'       => str_replace(TURING_MARKE_B, '<marke>', (string) $url),
+        /* 4.0.7 (04.12.2026, Neo): EIN SCHLUESSEL IN DER URL STAND HIER IM KLARTEXT. Die Zeilen darueber erkennen
+           ?key= und ?api_key= und melden den Ort als 'URL'; ersetzt wurde bis 4.0.6 nur die eigene Marke, und die URL
+           geht in die Tabelle und in den kopierfertigen Bericht — gegen „kein Schluessel wird gezeigt". Heute
+           tragen alle vier Anbieter den Schluessel im Header (Paciolis Messung vom 24.08.2026); der Tag, an dem
+           einer das aendert, soll nicht der Tag sein, an dem ein Bericht ihn verraet. Zeuge D4. */
+        'url'       => (string) preg_replace('/([?&](?:key|api_key)=)(?!<marke>)[^&#]*/', '$1<schluessel>',
+                           str_replace(TURING_MARKE_B, '<marke>',
+                               $geheim !== '' ? str_replace(array($geheim, rawurlencode($geheim)), '<schluessel>', (string) $url) : (string) $url)),
         'method'    => $method,
         'headers'   => array_keys($kopf),
         'befund'    => $befund,
@@ -970,6 +1010,22 @@ function turing_durchgang(): array {
                diesmal stand es als Gesamturteil ueber der ganzen Seite.) */
         $heimat_cid = ($pa !== null && ! empty($pa['roh'])) ? turing_finde_heimat((string) $pa['roh']) : array();
         sort($heimat_cid);
+
+        /* 4.0.7 (04.12.2026, Neo) — ROT BRAUCHT EINEN SCHALTER, DER UMGELEGT WURDE. Runde B schaltet genau die
+           Optionen um, in denen ein Schluessel der Runde A wohnt. Traegt KEINE Zeile den Schluessel dieses POST,
+           war fuer ihn nichts umzuschalten: Runde B ist dann Runde A noch einmal, derselbe Abdruck kommt heraus,
+           und bis 4.0.6 hiess das „ROT — der Client liest einmal und haelt". Gemessen war es nicht. Auf einem
+           Knoten mit Pacioli ist das der Regelfall (in der Zeile liegt die wertlose Marke), und Pacioli schrieb
+           „Substrate: switching after the first read ROT" in seinen Nachweis. Zeuge D1.
+
+               Ein Vergleich, bei dem sich nichts geaendert hat, ist keine Messung
+               der Aenderung.
+
+           BERICHTIGUNG zum Block 3.14.7 darueber: dort steht, Pacioli setze „VOR dem ersten Lesen (pre_option_)".
+           Das tut es seit 0.3.0 nicht. In der Options-Zeile steht eine wertlose Marke, und der Schluessel des
+           handelnden Menschen wird in http_request_args in den ausgehenden Request gesetzt (class-cv-marker.php).
+           Die Messung (traegt eine Zeile den Wert?) bleibt richtig; die Saetze auf der Seite sagen es seit heute so. */
+        if ($u === 'ROT' && ! $heimat_cid) { $u = 'NICHT GEMESSEN'; }
         if ($pa === null) {
             $up = 'UNBEANTWORTBAR';
         } elseif ($heimat_cid) {
@@ -1009,7 +1065,10 @@ function turing_durchgang(): array {
         if ($z['urteil'] === 'UNBEANTWORTBAR') { $stumm[] = $cid; }
         else { $messbar[] = $z['urteil']; }
     }
-    $arten = array_values(array_unique($messbar));
+    /* 4.0.7: NICHT GEMESSEN stimmt bei der Unterbau-Frage nicht mit ab (wie v2.0.1 fuer UNBEANTWORTBAR), zaehlt
+       aber weiter als messbar: fuer Paciolis Frage war der Anbieter es. */
+    $c1_ng = in_array('NICHT GEMESSEN', $messbar, true);
+    $arten = array_values(array_unique(array_diff($messbar, array('NICHT GEMESSEN'))));
 
     $sammeln = function (array $arten): string {
         if (! $arten) { return 'UNBEANTWORTBAR'; }
@@ -1017,7 +1076,7 @@ function turing_durchgang(): array {
         if (in_array('GRUEN', $arten, true) && in_array('ROT', $arten, true)) { return 'GEMISCHT'; }
         return 'UNKLAR';
     };
-    $gesamt = $sammeln($arten);
+    $gesamt = (! $arten && $c1_ng) ? 'NICHT GEMESSEN' : $sammeln($arten);
 
     /* 3.14.7: dieselbe Zaehlung fuer die Pacioli-Frage – wer nicht messbar war, stimmt nicht ab. */
     $messbar_p = array();
@@ -1107,10 +1166,14 @@ function turing_bericht(?array $d): string {
            ohne Farbe im Gesamturteil. Grund bei tu_durchgang. */
         $t[] = 'GESAMTURTEIL: ' . $d['gesamt_pacioli'] . '   (' . (int) $d['messbar'] . ' von ' . count($d['anbieter']) . ' Anbietern messbar)';
         $t[] = 'DIE FRAGE DAZU (Pacioli): Stammt der Schluessel, der im POST den Server';
-        $t[] = 'verlaesst, aus einer Options-Zeile – oder aus dem, was VOR dem ersten Lesen';
-        $t[] = 'gesetzt wurde (Paciolis Tausch)? GRUEN: keine Zeile traegt den Wert.';
+        /* 4.0.7: bis 4.0.6 „... oder aus dem, was VOR dem ersten Lesen / gesetzt wurde (Paciolis Tausch)?" — Pacioli
+           tauscht im ausgehenden Request, nicht vor dem Lesen (siehe turing_durchgang). */
+        $t[] = 'verlaesst, aus einer Options-Zeile – oder kam er erst im ausgehenden Request';
+        $t[] = 'dazu (Paciolis Tausch)? GRUEN: keine Zeile traegt den Wert.';
         $t[] = 'EIGENSCHAFT DES UNTERBAUS: Umschalten der Option NACH dem ersten Lesen: ' . $d['gesamt'];
         $t[] = '  (ROT heisst: der Client liest einmal und haelt. Pacioli nutzt diesen Weg nicht.)';
+        $t[] = '  (NICHT GEMESSEN heisst: keine Options-Zeile trug den Schluessel aus dem POST;';
+        $t[] = '   in Runde B war nichts umzuschalten, sie hat Runde A wiederholt.)';
         if (! empty($d['stumm'])) {
             $t[] = 'Nicht messbar (kein Schluessel eingerichtet): ' . implode(', ', $d['stumm']);
         }
@@ -1172,7 +1235,7 @@ function turing_bericht(?array $d): string {
     foreach ($d['zeilen'] as $cid => $z) {
         $t[] = '  ' . $cid . ' / Runde A (echte Schluessel) — ' . $z['weg_a'];
         $t = array_merge($t, turing_bericht_tab($z['reqs_a']));
-        $t[] = '  ' . $cid . ' / Runde B (alle Optionen auf Marke B) — ' . $z['weg_b'];
+        $t[] = '  ' . $cid . ' / Runde B (' . ($d['heimat'] ? 'alle Optionen auf Marke B' : 'keine Option trug einen Schluessel: nichts umgeschaltet') . ') — ' . $z['weg_b'];
         $t = array_merge($t, turing_bericht_tab($z['reqs_b']));
         $t[] = '';
     }
@@ -3577,7 +3640,7 @@ function turing_seite_zeuge(): void {
             echo '<tr><td>' . (int) $e['nr'] . '</td><td><code>' . esc_html($e['option']) . '</code></td><td><code>' . esc_html($e['phase']) . '</code></td></tr>';
         }
         echo '</tbody></table>';
-        echo '<div class="notice notice-success inline"><p><strong>Der Zugriff geschieht spaet genug.</strong> Ein gewoehnliches Plugin kann sich davorsetzen; Pacioli setzt den Schluessel des Menschen, der handelt, beim Beginn des Aufrufs, ohne Umschalten mittendrin.</p></div>';
+        echo '<div class="notice notice-success inline"><p><strong>Der Zugriff geschieht spaet genug.</strong> Ein gewoehnliches Plugin kann sich davorsetzen. Pacioli braucht das nicht: bei ihm steht in der Options-Zeile eine wertlose Marke, und den Schluessel des Menschen, der handelt, setzt es erst in den ausgehenden Request ein.</p></div>'; /* 4.0.7: bis 4.0.6 „... kann sich davorsetzen; Pacioli setzt den Schluessel des Menschen, der handelt, beim Beginn des Aufrufs, ohne Umschalten mittendrin." */
     } else {
         echo '<div class="notice notice-warning inline"><p><strong>Bis hierher kein Zugriff.</strong> Entweder holen die Anbieter-Plugins ihren Schluessel schon beim Laden (dann kaeme ein normales Plugin zu spaet), '
            . 'oder erst beim Aufruf. Den Durchgang oben starten und danach wieder auf diese Tabelle schauen.</p></div>';
@@ -3593,7 +3656,7 @@ function turing_seite_zeuge(): void {
     if ($lauf) {
     $d = turing_durchgang();
 
-    $farbe = array('GRUEN' => '#1a7f37', 'ROT' => '#b32d2e', 'GEMISCHT' => '#996800', 'UNKLAR' => '#996800', 'UNBEANTWORTBAR' => '#996800', 'NICHTS EINGERICHTET' => '#666');
+    $farbe = array('GRUEN' => '#1a7f37', 'ROT' => '#b32d2e', 'GEMISCHT' => '#996800', 'UNKLAR' => '#996800', 'UNBEANTWORTBAR' => '#996800', 'NICHT GEMESSEN' => '#996800', 'NICHTS EINGERICHTET' => '#666');
     $satz  = array(
         'NICHTS EINGERICHTET' => 'Auf diesem Knoten ist kein Anbieter eingerichtet. Es wurde nichts gemessen — das ist kein Ergebnis, sondern das Fehlen eines Gegenstands.',
         'GRUEN'          => 'Der Client liest den Schluessel je AUFRUF. Die Grundannahme von Connector Vault haelt — pre_option_ ist der richtige Angriffspunkt.',
@@ -3624,6 +3687,8 @@ function turing_seite_zeuge(): void {
         'ROT'            => 'Umschalten NACH dem ersten Lesen wirkt nicht: der Client hat den Schluessel dann schon geholt und haelt ihn. Der Angriffspunkt liegt frueher, vor dem ersten Lesen, und dort ist pre_option_ richtig. Tragen GET und POST desselben Anbieters unten verschiedene Abdruecke, wird der Wert mehr als einmal geholt, und dann wirkt alles, was vor dem Lesen gesetzt wird.',
         'GEMISCHT'       => 'Die Anbieter verhalten sich unterschiedlich. Die Tabelle unten lesen — ein Entwurf, der fuer den einen traegt, traegt fuer den anderen nicht.',
         'UNKLAR'         => 'Kein eindeutiges Bild. Die Tabellen unten lesen, bevor etwas geschlossen wird.',
+        /* 4.0.7: neu, Grund bei turing_durchgang. */
+        'NICHT GEMESSEN' => 'Keine Options-Zeile trug den Schluessel, der im POST ankam. In Runde B war deshalb nichts umzuschalten; sie hat Runde A wiederholt. Ob der Client nach dem ersten Lesen haelt, ist damit nicht gemessen — weder ja noch nein.',
         'UNBEANTWORTBAR' => 'Es entstand kein POST. Ohne Generierungs-Request kann dieser Zeuge nichts sagen.',
     );
     $c = isset($farbe[$d['gesamt']]) ? $farbe[$d['gesamt']] : '#666';
@@ -3635,7 +3700,11 @@ function turing_seite_zeuge(): void {
        Jetzt: oben die Pacioli-Frage mit Farbe, darunter die alte als Eigenschaft des
        Unterbaus in Grau. Ohne Pacioli bleibt alles wie bis 3.14.6 (else-Zweig). */
     $satz_p = array(
-        'GRUEN'          => 'Kein Schluessel, der im POST den Server verlassen hat, stammt aus einer Options-Zeile. Er kam aus dem, was VOR dem ersten Lesen gesetzt wurde – bei Pacioli der Schluessel des handelnden Menschen. Das ist der Nachweis, den Pacioli von innen nicht fuehren kann; er gehoert als Notiz in Paciolis „Fuer Entwickler".',
+        /* 4.0.7 (04.12.2026, Neo): bis 4.0.6 „... stammt aus einer Options-Zeile. Er kam aus dem, was VOR dem ersten
+           Lesen gesetzt wurde – bei Pacioli der Schluessel des handelnden Menschen. Das ist der Nachweis ...".
+           Zwei Dinge: Pacioli tauscht im ausgehenden Request, nicht vor dem Lesen; und GRUEN ist der Fall „in keiner
+           Zeile gefunden" — das wird jetzt als Grenze dazugesagt. */
+        'GRUEN'          => 'Kein Schluessel, der im POST den Server verlassen hat, steht in einer Options-Zeile. Bei Pacioli heisst das: in der Zeile lag die wertlose Marke, und der Schluessel des handelnden Menschen kam erst im ausgehenden Request dazu. Gemessen ist das Erste – dass keine Zeile den Wert traegt; ein Schluessel aus einer Konstante oder aus der Umgebung saehe genauso aus. Das ist der Nachweis, den Pacioli von innen nicht fuehren kann; er gehoert als Notiz in Paciolis „Fuer Entwickler".',
         'ROT'            => 'Mindestens ein POST trug einen Schluessel, der in einer Options-Zeile liegt. Paciolis Tausch ist dort NICHT angekommen – der Request faehrt mit dem Schluessel des Knotens. Die Zeilen stehen in der Tabelle.',
         'GEMISCHT'       => 'Bei manchen Anbietern kommt der Tausch an, bei anderen nicht. Die Tabelle unten sagt, bei welchen.',
         'UNKLAR'         => 'Kein eindeutiges Bild: ein POST ohne lesbaren Schluessel. Die Tabellen unten lesen.',
@@ -3645,7 +3714,7 @@ function turing_seite_zeuge(): void {
         $cp = isset($farbe[$d['gesamt_pacioli']]) ? $farbe[$d['gesamt_pacioli']] : '#666';
         echo '<hr><h2>Gesamturteil</h2>';
         echo '<p style="max-width:800px;color:#666;margin:0 0 .5em;"><strong>Die Frage (Pacioli):</strong> stammt der Schluessel, der im POST den Server '
-           . 'verlaesst, aus einer <strong>Options-Zeile</strong> – oder aus dem, was <strong>vor</strong> dem ersten Lesen gesetzt wurde, also aus Paciolis Tausch?</p>';
+           . 'verlaesst, aus einer <strong>Options-Zeile</strong> – oder kam er erst im <strong>ausgehenden Request</strong> dazu, also aus Paciolis Tausch?</p>'; /* 4.0.7: bis 4.0.6 „... oder aus dem, was vor dem ersten Lesen gesetzt wurde, also aus Paciolis Tausch?" */
         echo '<p style="font-size:26px;font-weight:700;color:' . esc_attr($cp) . ';margin:0 0 .3em;">' . esc_html($d['gesamt_pacioli']) . '</p>';
         echo '<p style="max-width:800px;">' . esc_html(isset($satz_p[$d['gesamt_pacioli']]) ? $satz_p[$d['gesamt_pacioli']] : '') . '</p>';
         echo '<p style="color:#666;"><strong>' . (int) $d['messbar'] . '</strong> von ' . (int) count($d['anbieter']) . ' Anbietern waren messbar.';
@@ -3712,17 +3781,28 @@ function turing_seite_zeuge(): void {
         echo '<h3>' . esc_html($cid) . '</h3>';
         echo '<p style="margin:.2em 0;"><strong>Runde A</strong> (echte Schluessel) — <code>' . esc_html($z['weg_a']) . '</code></p>';
         turing_tabelle($z['reqs_a']);
-        echo '<p style="margin:.2em 0;"><strong>Runde B</strong> (alle Optionen auf Marke B) — <code>' . esc_html($z['weg_b']) . '</code></p>';
+        echo '<p style="margin:.2em 0;"><strong>Runde B</strong> (' . esc_html($d['heimat'] ? 'alle Optionen auf Marke B' : 'keine Option trug einen Schluessel: nichts umgeschaltet, Wiederholung von Runde A') . ') — <code>' . esc_html($z['weg_b']) . '</code></p>';
         turing_tabelle($z['reqs_b']);
     }
 
     }
 
-    $bericht = turing_bericht($d);
+    /* 4.0.7 (04.12.2026, Neo) — DER BERICHT REIST NUR ZU DEM, DER DRUECKEN DARF. Der Block 3.14.8 sagt es so
+       („der Dump und der Bericht entstehen nur auf Knopfdruck und reisen deshalb nicht zu dem, der nicht druecken
+       darf"), der Spiegel haelt es so — dieser Bericht haengt seit v2.1.1 nicht mehr am Knopf und stand deshalb
+       auch fuer das Mitglied ohne Recht da: Adresse des Knotens, WP/PHP, Fassungen des Unterbaus, die Liste der
+       gelesenen Schluessel-Optionen. Die Tabelle „Wann holt sich der Client den Schluessel?" bleibt fuer alle
+       sichtbar; sie stand immer auf der Seite. MEINE ENTSCHEIDUNG, Nemesus kann sie kippen. */
     echo '<hr><h2>Bericht</h2>';
-    turing_kopierfeld('tu-zeuge', $bericht,
-        'Dieser Bericht nennt die Fassungen des Unterbaus, die Adresse des Knotens und WP/PHP dieses '
-        . 'Servers.',
-        380);
+    if (turing_darf_tun()) {
+        $bericht = turing_bericht($d);
+        turing_kopierfeld('tu-zeuge', $bericht,
+            'Dieser Bericht nennt die Fassungen des Unterbaus, die Adresse des Knotens und WP/PHP dieses '
+            . 'Servers.',
+            380);
+    } else {
+        echo '<p style="max-width:820px;color:#666;">Den Bericht zum Kopieren bekommt der SysOp: er nennt die Adresse des '
+           . 'Knotens, WP/PHP und die Fassungen des Unterbaus.</p>';
+    }
 }
 }

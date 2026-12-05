@@ -420,7 +420,18 @@ if ($cluster_one_kasper_deklariert) {
     /* 1.22.2 -> 1.23.0 (03.11.2026 abends, Neo) — Runde Omega: kern.php cluster_one_freigabe_mitglieder() — die Weissliste ohne
        SysOp, KI-Kennungen und Collective, als Liste fuer die Freigabe eines Hauses (Nemesus: Rechte vergibt das Plugin, das sie
        betreffen, auf seiner eigenen Seite; Crockford und Pacioli). Diese Datei: nur die Nummer. */
-    define('CLUSTER_ONE_BODEN_FASSUNG', '1.23.0');   /* v1.7.0 (03.09.2026): H197 — die Boden-Meldung
+    /* 1.23.0 -> 1.24.0 (04.12.2026 abends, Neo) — der Wisch: TEXTE, DIE ETWAS ANDERES SAGTEN ALS DER CODE. kern.php: die
+       Chronik-Einleitung versprach bezeugte Einblicke (die stehen im Chat oder Thema, nie hier), der Dunbar-Kommentar
+       nannte die Zahl eine blosse Anzeige (seit v0.7.4 Sperre), zwei neue Chronik-Woerter (room_renamed, thread_renamed).
+       kranz.php: die Tagebuch-Zeile („per session" -> 30 Minuten), „SysOp had access." und das Umbenennen als Zeilen,
+       der Abschnitt „Silent removal" (es gibt den Vermerk „deleted by Admin"). why.txt: datierter Zusatz zur
+       Bann-Mechanik (Entbannen verschickt nichts). Kein Verhalten des Bodens bewegt. Diese Datei: nur die Nummer. */
+    /* 1.24.0 -> 1.25.0 (05.12.2026, Neo) — EINE ZEILE AUF DER SYSTEM-SEITE. kranz.php: die Liste der System-Zeilen nennt
+       die Zeile, die Bismarck seit 0.3.10 schreibt, wenn jemand von der Liste eines Chats oder Themas genommen wird.
+       Nemesus, 05.12.2026: „Was spricht dagegen, den Boden jetzt schon zu machen?" — „Ja, bauen". Die Chronik bleibt,
+       wie sie ist (Kreis-Aenderungen sieht dort nur der SysOp). Kein Verhalten des Bodens bewegt. why.txt ist nicht
+       angefasst: seine Fusszeile nennt weiter Boden 1.24.0 als Stand des Textes. Diese Datei: nur die Nummer. */
+    define('CLUSTER_ONE_BODEN_FASSUNG', '1.25.0');   /* v1.7.0 (03.09.2026): H197 — die Boden-Meldung
                                                        verlaesst den function_exists-Riegel. Bis
                                                        hierher meldete nur die zuerst geladene Kopie
                                                        'boden'; seit v1.9.4 zaehlt lager() die

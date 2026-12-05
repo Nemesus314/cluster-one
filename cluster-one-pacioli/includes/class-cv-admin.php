@@ -958,11 +958,22 @@ if ( ! class_exists( 'Pacioli_Admin' ) ) {
 										<option value="<?php echo esc_attr( $p ); ?>"><?php echo esc_html( $p ); ?></option>
 									<?php endforeach; ?>
 								</select>
+								<?php /* 0.10.4 (04.12.2026, Neo): Der Knoten ruft je Mensch und Anbieter EINE KI — die erste
+								   (pacioli_identity_for(), api.php; Boden: „eine Instanz je Mensch je Anbieter"). Eine zweite
+								   liess sich schon immer anlegen; dass sie nicht gerufen wird, stand nirgends. */ ?>
+								<p class="description"><?php esc_html_e( 'One AI per provider answers for you on this node: the one you created first. Further AIs at the same provider keep their own key and travel in the export, but are not called.', 'cluster-one-pacioli' ); ?></p>
 							</td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="cv-model"><?php esc_html_e( 'Model', 'cluster-one-pacioli' ); ?></label></th>
-							<td><input type="text" name="model" id="cv-model" class="regular-text"></td>
+							<td>
+								<input type="text" name="model" id="cv-model" class="regular-text">
+								<?php /* 0.10.4 (04.12.2026, Neo): Dieses Feld wird beim Anlegen gespeichert und danach von genau zwei
+								   Stellen gelesen: der Ausfuhr und der Datenschutz-Auskunft. Der Aufruf nimmt das Modell des
+								   Knotens je Anbieter (kern.php, cluster_one_ai_model). Ob das Modell der KI gelten soll, ist
+								   eine Entscheidung von Nemesus; bis dahin sagt das Feld, was es tut. */ ?>
+								<p class="description"><?php esc_html_e( 'Kept with the AI and carried in its export; it cannot be changed here afterwards. Calls on this node do not use it: they use the model the SysOp has set for the provider, or the provider’s own choice where none is set.', 'cluster-one-pacioli' ); ?></p>
+							</td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="cv-secret"><?php esc_html_e( 'Access key', 'cluster-one-pacioli' ); ?></label></th>

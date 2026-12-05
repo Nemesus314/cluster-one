@@ -2,7 +2,7 @@
 
 *Installer and checker in one: installs Cluster One as a set, unpacks, checks, and touches the node only once the whole set fits.*
 
-Version 4.0.6 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
+Version 4.0.8 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
 
 ## Deutsch
 

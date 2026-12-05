@@ -2348,6 +2348,7 @@ add_action('admin_post_cluster_one_forum_thread_config_save', function () {
            Kanten und Bereich bleiben. Ein leerer Titel wird ABGEWIESEN statt
            uebernommen; ein namenloses Thema waere in jeder Liste ein Loch. */
         $c1_titel = isset($_POST['title']) ? trim(sanitize_text_field(wp_unslash($_POST['title']))) : '';
+        $c1_titel_alt = (string) ($threads[$tid]['title'] ?? ''); // 0.3.9: fuer die Zeile weiter unten
         if ($c1_titel !== '') {
             $threads[$tid]['title'] = $c1_titel;
         }
@@ -2380,7 +2381,30 @@ add_action('admin_post_cluster_one_forum_thread_config_save', function () {
            stand er trotzdem ein zweites Mal unbedingt darunter, und ohne ihn
            haette diese Zeile jedes verknuepfte Thema still auf „alle"
            gestellt. */
-        if (isset($_POST['group_visibility'])) {
+        /* 03.12.2026 (Neo), Bismarck 0.3.8: DIE LISTE EINES TAGEBUCHS STEHT FEST — im HANDLER, nicht
+           nur in der Seite.
+
+           Bis hierher nahm dieser Speicherweg die Liste auch bei einem Tagebuch an, und die Seite
+           zeichnete dem SysOp den Waehler dafuer (Config-Reiter am Tagebuch, v0.0.72). Setzte er sich
+           auf die Liste, las er als Mitglied: der Zeuge „SysOp had access." entsteht nur, wenn er
+           NICHT darauf steht, und das Tuerereignis viewer_added traegt die Klasse 'named', die in der
+           Chronik nur er selbst sieht. Ein KI-Tagebuch ist eine Liste ohne Menschen
+           (cluster_one_thread_is_ai_diary); mit einem Menschen darauf waere es keines mehr gewesen,
+           und das Schloss aus 0.6.8 gegen das Umschreiben haette nicht mehr gegriffen.
+
+           Die Regel steht seit 0.9.28 in kern.php: „Wo die Sichtbarkeit bei der Anlage eingefroren
+           wurde, bleibt sie: Ein Tagebuch gehoert dem, der es fuehrt (sonst kaeme der SysOp ueber die
+           Chat-Liste hinein — genau das Schloss aus 0.6.8 waere weg)." Dort wurde der Weg ueber die
+           Chat-Liste geschlossen; der direkte ueber das Thema stand offen. Gefunden beim Lesen, nicht
+           am Knoten vorgefuehrt.
+
+           Gesperrt ist nur das Tagebuch. Wilde und Label behalten ihren Waehler: dort regelt die
+           Liste, wer darunter reden darf. BENANNTE GRENZE: auch die KIs eines KI-Tagebuchs lassen sich
+           hier nicht mehr umbesetzen; wer das braucht, legt das Tagebuch neu an. */
+        if (cluster_one_thread_is_diary($threads[$tid])) {
+            $gv = $old_gv;
+            $vt = $old_vt;
+        } elseif (isset($_POST['group_visibility'])) {
             $gv = $_POST['group_visibility'] === 'named' ? 'named' : 'all';
             $vt = array();
             if ($gv === 'named' && isset($_POST['visible_to']) && is_array($_POST['visible_to'])) {
@@ -2392,12 +2416,47 @@ add_action('admin_post_cluster_one_forum_thread_config_save', function () {
         }
         $threads[$tid]['group_visibility'] = $gv;
         $threads[$tid]['visible_to']       = $vt;
+        /* 0.3.10: der Vermerk fuer die, die dieser Wechsel von der Liste nimmt (bismarck.php, cluster_one_kreis_raus).
+           Der Titel ist der, den sie kannten — der alte, falls in demselben Zug umbenannt wird. */
+        $c1_raus       = cluster_one_kreis_raus($old_gv, $old_vt, $gv, $vt);
+        $threads[$tid] = cluster_one_kreis_vermerk($threads[$tid], $c1_raus, cluster_one_actor_id_human(), time(),
+            $c1_titel_alt !== '' ? $c1_titel_alt : (string) ($threads[$tid]['title'] ?? ''));
         cluster_one_save_forum_threads($threads);
         /* v0.9.7: Die andere Haelfte zieht mit — ein Projekt liegt an einem
            Ort. Erst hier, damit sie den neuen Bereich sieht. */
         cluster_one_area_follow_partner('thread', (string) $tid, $area);
 
         cluster_one_emit_visibility_change('thread', $tid, $old_gv, $old_vt, $gv, $vt);
+        /* 0.3.10: und die Zeile fuer die, die bleiben. */
+        if ($c1_raus) {
+            $c1_kp   = cluster_one_get_forum_posts($tid);
+            $c1_kp[] = cluster_one_system_message(sprintf(
+                /* translators: 1: who acted, 2: the people taken off the list */
+                __('%1$s took %2$s off the list of this thread.', 'cluster-one-bismarck'),
+                cluster_one_actor_label(cluster_one_actor_id_human()), cluster_one_kreis_namen($c1_raus)
+            ));
+            cluster_one_save_forum_posts($tid, $c1_kp);
+        }
+
+        /* 04.12.2026 (Neo), Bismarck 0.3.9: EIN NAME WECHSELT NICHT STILL. Seit v0.6.6 laesst sich ein Thema hier
+           umbenennen; eine Spur gab es nicht. Jetzt eine Zeile im Thema und ein Eintrag in der Chronik, und nur wenn
+           sich der Titel wirklich aendert. Die Klasse im Eintrag ist die neue ($gv), wie beim Tuerereignis darueber. */
+        if ($c1_titel !== '' && $c1_titel !== $c1_titel_alt) {
+            $c1_posts   = cluster_one_get_forum_posts($tid);
+            $c1_posts[] = cluster_one_system_message(sprintf(
+                /* translators: 1: who renamed, 2: old title, 3: new title */
+                __('%1$s renamed this thread: “%2$s” is now “%3$s”.', 'cluster-one-bismarck'),
+                cluster_one_actor_label(cluster_one_actor_id_human()), $c1_titel_alt, $c1_titel
+            ));
+            cluster_one_save_forum_posts($tid, $c1_posts);
+            cluster_one_event_emit(array(
+                'type'           => 'thread_renamed',
+                'container_type' => 'thread',
+                'container_id'   => $tid,
+                'actor_id'       => cluster_one_actor_id_human(),
+                'visibility'     => $gv,
+            ), true);
+        }
     }
     if ($tid !== '' && isset($threads[$tid])) {
 
@@ -2655,6 +2714,7 @@ function cluster_one_render_forum_thread_page(): void {
             // Kein Zugriff = wirkt wie nicht gefunden, keine Existenz-
             // Preisgabe an Menschen, die nicht auf der Sichtbarkeits-Liste
             // stehen.
+            $c1_kv  = cluster_one_kreis_vermerk_fuer_mich($thread);   /* 0.3.10: wurde er herausgenommen? */
             $thread = null;
         }
     }
@@ -2675,7 +2735,11 @@ function cluster_one_render_forum_thread_page(): void {
    Raumseite. Bis hierher schrieb der Wiki-KI-Weg zwar 'ai_err' in die Adresse,
    aber nur bismarck.php las ihn — die Meldung ging ins Leere. */ ?>
                     <?php cluster_one_render_ai_notice(); ?>
+<?php if (isset($c1_kv) && is_array($c1_kv)) : /* 0.3.10: der Herausgenommene liest, was geschehen ist */ ?>
+            <p style="max-width:680px;"><?php echo esc_html(cluster_one_kreis_satz($c1_kv, 'thread')); ?></p>
+<?php else : ?>
             <p style="opacity:.8;"><?php esc_html_e('Thread not found.', 'cluster-one-bismarck'); ?></p>
+<?php endif; ?>
             <p><a href="<?php echo esc_url($back); ?>">&larr; <?php esc_html_e('Back to forum', 'cluster-one-bismarck'); ?></a></p>
         <?php else :
             $posts = cluster_one_get_forum_posts($tid);
@@ -2764,7 +2828,15 @@ if ($c1_thread_view === 'config' && $c1_paar_room !== '' && !headers_sent()) {
                        Wo die Rolle die Sichtbarkeit eingefroren hat (Tagebuch,
                        Wilde, Label), bleibt sie unberuehrt: DIE ROLLE SCHLAEGT
                        DIE LISTE. */ ?>
-                    <?php if ((string) ($thread['linked_room'] ?? '') === '' || cluster_one_thread_visibility_is_role_fixed($thread)) : ?>
+                    <?php /* 03.12.2026 (Neo), Bismarck 0.3.8: Am Tagebuch steht hier ein Satz statt des Waehlers.
+                       Bis hierher lautete die Zeile darunter ohne diesen Zweig: Waehler zeichnen, wenn kein
+                       Chat verknuepft ist ODER die Rolle die Sichtbarkeit eingefroren hat — also gerade am
+                       Tagebuch. Der Handler nimmt die Liste dort nicht mehr an (s. dort); ein Waehler, der
+                       nichts bewirkt, waere eine luegende Lampe. */ ?>
+                    <?php if (cluster_one_thread_is_diary($thread)) : ?>
+                        <h3 style="margin-top:2em;"><?php esc_html_e('Visible to', 'cluster-one-bismarck'); ?></h3>
+                        <p class="description" style="max-width:680px;"><?php esc_html_e('The circle of a diary was set when it was created and is not changed here — a diary belongs to whoever keeps it.', 'cluster-one-bismarck'); ?></p>
+                    <?php elseif ((string) ($thread['linked_room'] ?? '') === '' || cluster_one_thread_visibility_is_role_fixed($thread)) : ?>
                         <h3 style="margin-top:2em;"><?php esc_html_e('Visible to', 'cluster-one-bismarck'); ?></h3>
                         <?php cluster_one_render_visibility_picker(
                             array_map('strval', (array) ($thread['visible_to'] ?? array())),

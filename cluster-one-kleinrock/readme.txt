@@ -4,7 +4,7 @@ Tags: federation, mesh, nodes, ai
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.7
+Stable tag: 0.3.10
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,15 @@ the plugin itself.
 
 The version history lives in the header comments of the source files, next to the
 code it explains. The Chronik on the node records what happened on that node.
+
+= 0.3.10 =
+* Boden 1.25.0: the list of system lines on the System page names one more line, the one Bismarck writes since 0.3.10 when someone is taken off the list of a chat or thread. Text only; no behaviour of the Boden moved. Nothing else in this package. Includes 0.3.9, which was built on 4 December 2026 and not rolled out.
+
+= 0.3.9 =
+* A node that has only knocked is no longer put on the map. Until 0.3.8 it was passed on to every neighbour before anyone had let it in, and it stayed on the map after a no. It now appears once you approve it. The help text on the ban list said a banned node “is not told”; it is told at its next contact, and the text says so. Boden 1.24.0: texts on the Chronik and System pages corrected where they said something the code does not do (look-ins are witnessed in the chat or thread, not in the Chronik; the diary witness is throttled to 30 minutes, not per session; a post removed by the SysOp does carry a note), two new Chronik words for renaming, and a dated addition in why.txt on the ban mechanism. Includes 0.3.8, which was built on 4 December 2026 and never rolled out.
+
+= 0.3.8 =
+* The map learns two things. A banned node is no longer passed on: the card this node hands out left out only itself, so the banning node kept advertising the node it had banned. And the map forgets: every pointer now travels with its age (seconds since some node last reached it first-hand), the youngest report wins, and a pointer nobody has reached for 30 days is no longer passed on and drops off at the next sync that reaches a neighbour. Paired nodes always stay. A neighbour on an older version vouches as before. Shown with a witness that runs the real functions (red on 0.3.7, green here); not yet shown between real nodes. Boden unchanged (1.23.0).
 
 = 0.3.7 =
 * Omega: Boden 1.23.0 — one shared list of the members a plugin can release to (cluster_one_freigabe_mitglieder). Nothing else in this package.

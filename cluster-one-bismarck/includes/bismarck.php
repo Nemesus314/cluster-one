@@ -1928,8 +1928,37 @@ add_action('admin_post_cluster_one_room_rename', function () {
         wp_safe_redirect($dest . '&rename_err=dup');
         exit;
     }
+    /* 04.12.2026 (Neo), Bismarck 0.3.9 — ZWEI DINGE AN DIESEM HANDLER.
+
+       1  DAS VORZIMMER. Derselbe Riegel wie seit 0.3.8 am Speichern der Config (weiter unten), aus demselben Grund:
+          die Raumseite verweigert die Config eines Vorzimmers, dieser Speicherweg fragte nicht danach, und der Nonce
+          haengt an keinem Raum. Gefunden, als ich die Bedingung von 0.3.8 in den anderen Handlern dieser Datei suchte.
+       2  EIN NAME WECHSELT NICHT STILL. Bis 0.3.8 stand hier:
+              $rooms[$id]['name'] = $name; cluster_one_save_rooms($rooms);
+          und sonst nichts — keine Zeile im Chat, kein Eintrag in der Chronik. Jetzt beides, und nur wenn sich der
+          Name wirklich aendert. */
+    if (cluster_one_room_is_antechamber($rooms[$id])) {
+        wp_die('-1', 403);
+    }
+    $c1_alt = (string) ($rooms[$id]['name'] ?? '');
     $rooms[$id]['name'] = $name; // nur das Label; ID unverändert
     cluster_one_save_rooms($rooms);
+    if ($c1_alt !== $name) {
+        $c1_msgs   = cluster_one_get_room_messages($id);
+        $c1_msgs[] = cluster_one_system_message(sprintf(
+            /* translators: 1: who renamed, 2: old name, 3: new name */
+            __('%1$s renamed this chat: “%2$s” is now “%3$s”.', 'cluster-one-bismarck'),
+            cluster_one_actor_label(cluster_one_actor_id_human()), $c1_alt, $name
+        ));
+        cluster_one_save_room_messages($id, $c1_msgs);
+        cluster_one_event_emit(array(
+            'type'           => 'room_renamed',
+            'container_type' => 'room',
+            'container_id'   => $id,
+            'actor_id'       => cluster_one_actor_id_human(),
+            'visibility'     => cluster_one_event_visibility($rooms[$id]),
+        ), true);
+    }
     wp_safe_redirect($dest . '&renamed=1');
     exit;
 });
@@ -2448,6 +2477,18 @@ add_action('admin_post_cluster_one_room_config_save', function () {
 
     $id    = isset($_POST['room']) ? sanitize_text_field(wp_unslash($_POST['room'])) : '';
     $rooms = cluster_one_get_rooms();
+    /* 03.12.2026 (Neo), Bismarck 0.3.8: VORZIMMER KENNEN KEINE CONFIG — auch nicht im Handler.
+
+       Die Raumseite verweigert sie seit v0.0.94 („kein Durchgriff, kein bezeugter Blick, keine Config
+       (die wäre die Selbst-Einladungs-Hintertür)"), dieser Speicherweg fragte nicht danach. Der Nonce
+       'cluster_one_room_config' haengt an keinem Raum; mit dem Formular eines anderen Raums und der
+       Kennung eines Vorzimmers haette sich dessen Kreis umschreiben lassen. Keine Oberflaeche fuehrte
+       dorthin — ein Hebel, der weiter reicht als seine Tuer (der Satz stammt von 0.9.37, hier gilt er
+       wieder). Die Gaesteliste bleibt, wo sie ist: beim Besitzer, cluster_one_antechamber_guests.
+       Gefunden beim Lesen, nicht am Knoten vorgefuehrt. */
+    if ($id !== '' && isset($rooms[$id]) && cluster_one_room_is_antechamber($rooms[$id])) {
+        wp_die('-1', 403);
+    }
     if ($id !== '' && isset($rooms[$id])) {
         // v0.0.62: alte Kreise VOR dem Überschreiben sichern — der Diff
         // erzeugt unten die Türereignisse (wer kam hinzu, wer ging).
@@ -2554,6 +2595,10 @@ add_action('admin_post_cluster_one_room_config_save', function () {
         }
         $rooms[$id]['group_visibility'] = $gv;
         $rooms[$id]['visible_to']       = $vt;
+        /* 0.3.10: der Vermerk fuer die, die dieser Wechsel von der Liste nimmt (siehe cluster_one_kreis_raus).
+           Vor dem Speichern, weil er am Raum steht. Der Name ist der, den sie kannten. */
+        $c1_raus    = cluster_one_kreis_raus($old_gv, $old_vt, $gv, $vt);
+        $rooms[$id] = cluster_one_kreis_vermerk($rooms[$id], $c1_raus, cluster_one_actor_id_human(), time(), (string) ($rooms[$id]['name'] ?? ''));
 
         $rooms[$id]['ais']          = $ais;
         /* Platzhalter — der endgueltige Wert steht unten, wenn alles
@@ -2581,13 +2626,29 @@ add_action('admin_post_cluster_one_room_config_save', function () {
         /* v0.9.28: Die Gaesteliste traegt aufs Thema — ein Projekt, ein Kreis.
            Nach dem Speichern, damit die Funktion den neuen Stand sieht; die
            Rolle schlaegt die Liste (siehe cluster_one_sync_guests_to_thread). */
+        /* 0.3.10: das Thema, wie es VOR dem Abgleich ist — der Abgleich (Boden) traegt die Liste, den Vermerk und
+           die Zeile im Thema traegt cluster_one_kreis_thema_nachziehen() nach. */
+        $c1_ktid = (string) ($rooms[$id]['linked_thread'] ?? '');
+        $c1_kth  = $c1_ktid !== '' ? cluster_one_get_forum_threads() : array();
+        $c1_kalt = isset($c1_kth[$c1_ktid]) ? $c1_kth[$c1_ktid] : null;
         cluster_one_sync_guests_to_thread((string) $id);
+        cluster_one_kreis_thema_nachziehen($c1_ktid, $c1_kalt);
         /* v0.9.7: Die andere Haelfte zieht mit — ein Projekt liegt an einem
            Ort. Erst hier, damit sie den neuen Bereich sieht. */
         cluster_one_area_follow_partner('room', (string) $id, $area);
 
         // v0.0.66: Sichtbarkeits-Türereignisse (zentraler Helfer; no-op → kein Zeugnis).
         cluster_one_emit_visibility_change('room', $id, $old_gv, $old_vt, $gv, $vt);
+        /* 0.3.10: und die Zeile fuer die, die bleiben. */
+        if ($c1_raus) {
+            $c1_km   = cluster_one_get_room_messages($id);
+            $c1_km[] = cluster_one_system_message(sprintf(
+                /* translators: 1: who acted, 2: the people taken off the list */
+                __('%1$s took %2$s off the list of this chat.', 'cluster-one-bismarck'),
+                cluster_one_actor_label(cluster_one_actor_id_human()), cluster_one_kreis_namen($c1_raus)
+            ));
+            cluster_one_save_room_messages($id, $c1_km);
+        }
 
         // v0.0.62: TÜRereignisse — der Kreis der Mitlesenden hat sich geändert.
         // Ein Ereignis pro betroffenem Wesen (subject_id), Actor ist der SysOp.
@@ -2697,6 +2758,158 @@ add_action('admin_post_cluster_one_room_ping_human', function () {
 
 
 /** v0.0.94: Vorzimmer-Erkennung. */
+/* ==========================================================================
+   05.12.2026 (Neo), Bismarck 0.3.10 — WER AUS EINEM KREIS GENOMMEN WIRD, ERFAEHRT ES.
+
+   Nemesus am 05.12.2026, nachdem er es am selben Tag erst anders entschieden hatte: „Ich nehme das zurueck. Die
+   Nachricht soll doch sein, dass jemand aus der Truppe entfernt wurde. Das ist klarer."
+
+   BIS 0.3.9: nahm der SysOp jemanden von der Liste „Visible to" eines Chats oder Themas, verschwand der Chat fuer
+   ihn; ein alter Link sagte „Room not found." — dasselbe wie bei einem geloeschten Chat (v0.0.61: keine
+   Existenz-Preisgabe). Die Chronik schrieb viewer_removed mit der Klasse 'named', die nur der SysOp sieht. Im Chat
+   stand nichts. Der Betroffene konnte nicht unterscheiden: herausgenommen, geloescht, Panne.
+
+   JETZT, drei Dinge:
+     1  Im Chat (und im Thema) steht fuer die, die bleiben, eine Zeile: wer wen von der Liste genommen hat.
+     2  Am Behaelter steht ein Vermerk je Herausgenommenem ('taken_off': wer, wann, wie der Chat damals hiess).
+        Der Herausgenommene liest an der Stelle von „Room not found." den Satz dazu — nur er: wer nie auf der Liste
+        stand, liest weiter „nicht gefunden", die Regel von v0.0.61 bleibt.
+     3  Auf dem Reiter der Projekte steht fuer ihn 30 Tage lang, wovon er genommen wurde (30: meine Zahl).
+
+   EINE WAHRHEIT, EIN SCHREIBER: der Vermerk wird nur hier geschrieben und beim Lesen gegen die Liste geprueft —
+   wer wieder draufsteht oder wessen Chat wieder allen offensteht, traegt keinen mehr.
+
+   BENANNTE GRENZEN:
+     - Gemeint ist das Herausnehmen aus einer BENANNTEN Liste. Wird ein Chat von „alle" auf eine Liste verengt, stand
+       niemand namentlich darin; die draussen bleiben, bekommen keinen Vermerk (Zeuge K5).
+     - Das Vorzimmer hat seit v0.4.2 seine eigene Regel (Entfernen erzeugt einen neuen Raum, der alte bleibt lesbar)
+       und ist hier nicht angefasst.
+     - Die Chronik bleibt, wie sie ist (Boden): Kreis-Aenderungen sieht dort weiter nur der SysOp. Die Liste der
+       Hinweise auf der System-Seite (kranz.php) nennt die neue Zeile seit Boden 1.25.0 (Bismarck 0.3.11, noch am
+       05.12.2026). Bis 0.3.10 stand hier: „... nennt die neue Zeile erst mit dem naechsten Boden."
+     - Hinzunehmen schreibt weiter keine Zeile: der Neue sieht den Chat.
+   Zeuge: zeuge-kreis.php (die drei Regel-Funktionen; die Speicherwege und Seiten sind gelesen, nicht gefahren).
+   ========================================================================== */
+/** Wen nennt dieser Wechsel als herausgenommen? Nur benannte Liste -> benannte Liste. */
+function cluster_one_kreis_raus(string $old_gv, array $old_vt, string $gv, array $vt): array {
+    if ($old_gv !== 'named' || $gv !== 'named') {
+        return array();
+    }
+    return array_values(array_diff(array_map('strval', $old_vt), array_map('strval', $vt)));
+}
+
+/** Traegt die Vermerke am Behaelter nach. Erwartet $item MIT der neuen Sichtbarkeit; gibt $item zurueck. */
+function cluster_one_kreis_vermerk(array $item, array $raus, string $actor, int $jetzt, string $name): array {
+    $v = (isset($item['taken_off']) && is_array($item['taken_off'])) ? $item['taken_off'] : array();
+    if ((string) ($item['group_visibility'] ?? 'all') !== 'named') {
+        $v = array();   // wieder fuer alle offen: niemand ist mehr draussen
+    }
+    foreach (array_map('strval', (array) ($item['visible_to'] ?? array())) as $pid) {
+        unset($v[$pid]);   // wer (wieder) draufsteht, traegt keinen Vermerk
+    }
+    foreach ($raus as $pid) {
+        $v[(string) $pid] = array('by' => $actor, 'ts' => $jetzt, 'name' => $name);
+    }
+    if ($v) {
+        $item['taken_off'] = $v;
+    } else {
+        unset($item['taken_off']);
+    }
+    return $item;
+}
+
+/** Der Vermerk fuer den, der gerade schaut — oder null. Wer nie auf der Liste stand, bekommt null. */
+function cluster_one_kreis_vermerk_fuer_mich(array $item): ?array {
+    if ((string) ($item['group_visibility'] ?? 'all') !== 'named') {
+        return null;
+    }
+    $pid = 'wp_' . get_current_user_id();
+    if (in_array($pid, array_map('strval', (array) ($item['visible_to'] ?? array())), true)) {
+        return null;
+    }
+    $v = $item['taken_off'][$pid] ?? null;
+    return is_array($v) ? $v : null;
+}
+
+/** Namen fuer die Zeile im Chat. */
+function cluster_one_kreis_namen(array $pids): string {
+    $n = array();
+    foreach ($pids as $pid) {
+        $n[] = cluster_one_actor_label(cluster_one_participant_actor_id((string) $pid));
+    }
+    return implode(', ', $n);
+}
+
+/** Der Satz fuer den Herausgenommenen, an der Stelle von „nicht gefunden". $art: 'room' oder 'thread'. */
+function cluster_one_kreis_satz(array $v, string $art): string {
+    $wer  = cluster_one_actor_label((string) ($v['by'] ?? ''));
+    $wann = wp_date((string) get_option('date_format'), (int) ($v['ts'] ?? 0));
+    if ($art === 'thread') {
+        /* translators: 1: who took you off, 2: date */
+        return sprintf(__('You were on the list of this thread. %1$s took you off it on %2$s. What was written there stays with those who are on the list now. If this comes as a surprise, ask.', 'cluster-one-bismarck'), $wer, (string) $wann);
+    }
+    /* translators: 1: who took you off, 2: date */
+    return sprintf(__('You were on the list of this chat. %1$s took you off it on %2$s. What was written there stays with those who are on the list now. If this comes as a surprise, ask.', 'cluster-one-bismarck'), $wer, (string) $wann);
+}
+
+/** Nach dem Abgleich Raum -> Thema (kern.php, cluster_one_sync_guests_to_thread): dasselbe am Thema nachtragen.
+   $alt ist das Thema, wie es VOR dem Abgleich war. */
+function cluster_one_kreis_thema_nachziehen(string $tid, ?array $alt): void {
+    if ($tid === '' || $alt === null) {
+        return;
+    }
+    $threads = cluster_one_get_forum_threads();
+    if (!isset($threads[$tid])) {
+        return;
+    }
+    $raus = cluster_one_kreis_raus(
+        (string) ($alt['group_visibility'] ?? 'all'), (array) ($alt['visible_to'] ?? array()),
+        (string) ($threads[$tid]['group_visibility'] ?? 'all'), (array) ($threads[$tid]['visible_to'] ?? array())
+    );
+    $neu = cluster_one_kreis_vermerk($threads[$tid], $raus, cluster_one_actor_id_human(), time(), (string) ($threads[$tid]['title'] ?? ''));
+    if ($neu !== $threads[$tid]) {
+        $threads[$tid] = $neu;
+        cluster_one_save_forum_threads($threads);
+    }
+    if ($raus) {
+        $posts   = cluster_one_get_forum_posts($tid);
+        $posts[] = cluster_one_system_message(sprintf(
+            /* translators: 1: who acted, 2: the people taken off the list */
+            __('%1$s took %2$s off the list of this thread.', 'cluster-one-bismarck'),
+            cluster_one_actor_label(cluster_one_actor_id_human()), cluster_one_kreis_namen($raus)
+        ));
+        cluster_one_save_forum_posts($tid, $posts);
+    }
+}
+
+/** Der Hinweis auf dem Reiter der Projekte: wovon wurde ich in den letzten 30 Tagen genommen? */
+function cluster_one_kreis_hinweis(): void {
+    $grenze  = time() - 30 * DAY_IN_SECONDS;
+    $zeilen  = array();
+    $quellen = array('room' => cluster_one_get_rooms(), 'thread' => cluster_one_get_forum_threads());
+    foreach ($quellen as $art => $liste) {
+        foreach ((array) $liste as $item) {
+            $v = is_array($item) ? cluster_one_kreis_vermerk_fuer_mich($item) : null;
+            if ($v === null || (int) ($v['ts'] ?? 0) < $grenze) {
+                continue;
+            }
+            $wer  = cluster_one_actor_label((string) ($v['by'] ?? ''));
+            $wann = (string) wp_date((string) get_option('date_format'), (int) $v['ts']);
+            $zeilen[] = ($art === 'thread')
+                /* translators: 1: title of the thread, 2: who took you off, 3: date */
+                ? sprintf(__('thread “%1$s” (%2$s, %3$s)', 'cluster-one-bismarck'), (string) ($v['name'] ?? ''), $wer, $wann)
+                /* translators: 1: name of the chat, 2: who took you off, 3: date */
+                : sprintf(__('chat “%1$s” (%2$s, %3$s)', 'cluster-one-bismarck'), (string) ($v['name'] ?? ''), $wer, $wann);
+        }
+    }
+    if (!$zeilen) {
+        return;
+    }
+    echo '<div class="notice notice-info"><p><strong>' . esc_html__('In the last 30 days you were taken off a list:', 'cluster-one-bismarck') . '</strong> '
+       . esc_html(implode('; ', $zeilen)) . '. '
+       . esc_html__('What was written there stays with those who are on the list now. If this comes as a surprise, ask.', 'cluster-one-bismarck') . '</p></div>';
+}
+
 function cluster_one_room_is_antechamber(array $room): bool {
     return !empty($room['antechamber']);
 }
@@ -2996,17 +3209,37 @@ add_action('admin_post_cluster_one_mute_toggle', function () {
     }
     cluster_one_save_rooms($rooms);
     $msgs   = cluster_one_get_room_messages($id);
-    $msgs[] = cluster_one_system_message($c1_war
-        ? sprintf(
-            /* translators: %s: person */
-            __('The SysOp has lifted the mute for %s.', 'cluster-one-bismarck'),
-            cluster_one_actor_label($actor)
-        )
-        : sprintf(
-            /* translators: 1: person, 2: minutes */
-            __('The SysOp has muted %1$s here for %2$d minutes — reading stays possible, and it runs out by itself.', 'cluster-one-bismarck'),
-            cluster_one_actor_label($actor), $min
-        ));
+    /* 04.12.2026 (Neo), Bismarck 0.3.9: WER ES WAR. Bis 0.3.8 sagte diese Zeile immer „The SysOp has muted ..." und
+       „The SysOp has lifted ...", auch wenn der Reaktorfahrer handelte (seit v0.9.37 darf er das, siehe oben) —
+       sogar dann, wenn er den SysOp selbst stillstellte. Die zwei SysOp-Saetze bleiben woertlich, wo der SysOp
+       handelt; sonst steht der Name dessen da, der es getan hat. */
+    $c1_wer = cluster_one_actor_label(cluster_one_actor_id_human());
+    if (cluster_one_is_sysop()) {
+        $c1_satz = $c1_war
+            ? sprintf(
+                /* translators: %s: person */
+                __('The SysOp has lifted the mute for %s.', 'cluster-one-bismarck'),
+                cluster_one_actor_label($actor)
+            )
+            : sprintf(
+                /* translators: 1: person, 2: minutes */
+                __('The SysOp has muted %1$s here for %2$d minutes — reading stays possible, and it runs out by itself.', 'cluster-one-bismarck'),
+                cluster_one_actor_label($actor), $min
+            );
+    } else {
+        $c1_satz = $c1_war
+            ? sprintf(
+                /* translators: 1: who acted, 2: person */
+                __('%1$s, who is driving the reactor here, has lifted the mute for %2$s.', 'cluster-one-bismarck'),
+                $c1_wer, cluster_one_actor_label($actor)
+            )
+            : sprintf(
+                /* translators: 1: who acted, 2: person, 3: minutes */
+                __('%1$s, who is driving the reactor here, has muted %2$s for %3$d minutes — reading stays possible, and it runs out by itself.', 'cluster-one-bismarck'),
+                $c1_wer, cluster_one_actor_label($actor), $min
+            );
+    }
+    $msgs[] = cluster_one_system_message($c1_satz);
     cluster_one_save_room_messages($id, $msgs);
     cluster_one_event_emit(array(
         'type'           => $c1_war ? 'mute_lifted' : 'mute_set',

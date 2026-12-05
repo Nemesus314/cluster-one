@@ -4,7 +4,7 @@ Tags: diagnostics, cluster one, ai, api-key
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 4.0.6
+Stable tag: 4.0.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ GitHub only.
 == Changelog ==
 
 The version history lives in the header comment of the source file (turing.php, Werkbank).
+
+= 4.0.7 =
+* The sweep of 4 December 2026. Pacioli witness: “switching after the first read” is no longer reported RED when no option row held the key and nothing was switched (NICHT GEMESSEN); a key travelling in the URL is masked in the request log; the report is shown only to those who may start the run; the texts describe Pacioli’s swap as it is. why.txt: dated addition on the ban mechanism (Boden 1.24.0). Cut from the Turing source 4.0.7, numbered like it.
 
 = 4.0.6 =
 * Psi: why.txt's footers name the file by its new name (Boden 1.22.2). Cut from the Turing source 4.0.6, numbered like it. Nothing else in the inspector.

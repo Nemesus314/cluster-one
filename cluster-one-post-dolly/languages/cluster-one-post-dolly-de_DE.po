@@ -2886,3 +2886,47 @@ msgstr "Teile"
 #: includes/post-dolly.php
 msgid "Add a part: a new line under this chain, key filled in"
 msgstr "Teil anfügen: eine neue Zeile unter dieser Kette, Schlüssel schon eingetragen"
+
+# --- 04.12.2026 (Neo), Wisch ---
+
+#: includes/kern.php
+msgid "Chat renamed"
+msgstr "Chat umbenannt"
+
+#: includes/kern.php
+msgid "Thread renamed"
+msgstr "Thema umbenannt"
+
+#: includes/kern.php
+msgid "What this node did to itself: doors that opened and closed, containers that came into being or went away, names that changed. Content is never here — only that something happened, when, and who did it. These entries outlive what they are about; a deletion leaves its own line behind. A look-in by the SysOp is not listed here: it is witnessed where it happens, as a line in the chat or thread itself."
+msgstr "Was dieser Knoten mit sich selbst getan hat: Türen, die auf- und zugingen, Behälter, die entstanden oder verschwanden, Namen, die sich änderten. Inhalt steht hier nie — nur, DASS etwas geschehen ist, wann, und wer es tat. Diese Einträge überdauern das, wovon sie handeln; eine Löschung hinterlässt ihre eigene Zeile. Ein Blick des SysOps steht nicht hier: Er wird dort bezeugt, wo er geschieht, als Zeile im Chat oder Thema selbst."
+
+#: includes/kranz.php
+msgid "“SysOp entered the diary “[name]”.” — Platon AI diaries, witnessed in the linked chat, or in the diary itself where no chat is linked; at most once every 30 minutes."
+msgstr "„SysOp hat das Tagebuch „[Name]“ betreten.“ — Platon-KI-Tagebücher, bezeugt im verknüpften Chat oder, wo keiner verknüpft ist, im Tagebuch selbst; höchstens einmal in 30 Minuten."
+
+#: includes/kranz.php
+msgid "“SysOp had access.” — chats and threads whose list the SysOp is not on: written into the chat or thread itself when the SysOp looks in; at most once every 30 minutes. Antechambers are closed to that look."
+msgstr "„SysOp hatte Zugriff.“ — Chats und Themen, auf deren Liste der SysOp nicht steht: in den Chat oder das Thema selbst geschrieben, wenn der SysOp hineinsieht; höchstens einmal in 30 Minuten. Vorzimmer sind diesem Blick verschlossen."
+
+#: includes/kranz.php
+msgid "“[name] renamed this chat: “[old]” is now “[new]”.” — Bismarck chats and Platon threads, whenever the name changes (since Bismarck 0.3.9)."
+msgstr "„[Name] hat diesen Chat umbenannt: Aus „[alt]“ wurde „[neu]“.“ — Bismarck-Chats und Platon-Themen, wann immer sich der Name ändert (seit Bismarck 0.3.9)."
+
+#: includes/kranz.php
+msgid "Removal by the SysOp"
+msgstr "Entfernung durch den SysOp"
+
+#: includes/kranz.php
+msgid "The one intervention that takes content away. It is not silent: the place of the post keeps a note."
+msgstr "Der eine Eingriff, der Inhalt wegnimmt. Er ist nicht still: An der Stelle des Beitrags bleibt ein Vermerk."
+
+#: includes/kranz.php
+msgid "When SysOp removes someone else’s Platon post, author and timestamp stay as they were and the content is emptied; in its place stands “This post was deleted by Admin at [time].” A post removed by its own author is gone without a note."
+msgstr "Entfernt der SysOp den Platon-Beitrag einer anderen Person, bleiben Autor und Zeitstempel, wie sie waren, und der Inhalt wird geleert; an seiner Stelle steht „Dieser Beitrag wurde vom Admin gelöscht um [Zeit].“ Ein Beitrag, den sein eigener Autor entfernt, ist ohne Vermerk weg."
+
+# --- 05.12.2026 (Neo), Boden 1.25.0 ---
+
+#: includes/kranz.php
+msgid "“[name] took [names] off the list of this chat.” — Bismarck chats and Platon threads with a named list, whenever someone is taken off it (since Bismarck 0.3.10). The person taken off reads what happened in place of “not found”, and for 30 days a notice under “Projects”."
+msgstr "„[Name] hat [Namen] von der Liste dieses Chats genommen.“ — Bismarck-Chats und Platon-Themen mit benannter Liste, wann immer jemand von ihr genommen wird (seit Bismarck 0.3.10). Wer heruntergenommen wurde, liest an der Stelle von „nicht gefunden“, was geschehen ist, und 30 Tage lang einen Hinweis unter „Projekte“."

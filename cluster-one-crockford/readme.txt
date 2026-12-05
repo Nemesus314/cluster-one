@@ -4,7 +4,7 @@ Tags: ai, site context, bricks
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.6.9
+Stable tag: 0.6.11
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,12 @@ the plugin itself.
 
 The version history lives in the header comments of the source files, next to the
 code it explains. The Chronik on the node records what happened on that node.
+
+= 0.6.11 =
+* Boden 1.25.0: the list of system lines on the System page names one more line, the one Bismarck writes since 0.3.10 when someone is taken off the list of a chat or thread. Text only; no behaviour of the Boden moved. Nothing else in this package. Includes 0.6.10, which was built on 4 December 2026 and not rolled out.
+
+= 0.6.10 =
+* Boden 1.24.0: texts on the Chronik and System pages corrected where they said something the code does not do (look-ins are witnessed in the chat or thread, not in the Chronik; the diary witness is throttled to 30 minutes, not per session; a post removed by the SysOp does carry a note), two new Chronik words for renaming, and a dated addition in why.txt on the ban mechanism. Nothing else in this package.
 
 = 0.6.9 =
 * Omega-2: a released member saw the Ground conditions tab but not the page — a third SysOp check inside crockford.php had been missed in Chi. It now asks the same question as the door, the section and the handler (Crockford in full). Found by Nemesus on the DEV.

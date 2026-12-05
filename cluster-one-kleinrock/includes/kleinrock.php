@@ -1618,6 +1618,19 @@ function cluster_one_render_main_page() {
             ];
         }
 
+        /* 04.12.2026 (Neo), Kleinrock 0.3.8: Wer eben auf den Ping geantwortet hat, lebt — das
+           ist Kontakt aus erster Hand, und die Karte soll es wissen, auch wenn der Abgleich
+           (Cron oder Knopf) gerade nicht laeuft. Sonst zeigte diese Seite einen Nachbarn gruen,
+           waehrend die Karte ihn als verjaehrt nicht mehr herausgibt. Hoechstens ein
+           Schreibvorgang je Stunde, s. cluster_one_karte_lebenszeichen(). */
+        $c1_leben = array();
+        foreach ($results as $c1_zeile) {
+            if (!empty($c1_zeile['ping']['ok'])) {
+                $c1_leben[] = (string) ($c1_zeile['peer']['url'] ?? '');
+            }
+        }
+        cluster_one_karte_lebenszeichen($c1_leben);
+
         // --- Not approved: pure pointers from the map (never talked to) ---
         $pointers = cluster_one_discovered_nodes();
 
@@ -1870,6 +1883,14 @@ function cluster_one_render_main_page() {
         </table>
         <p style="opacity:.7;font-size:.92em;margin-top:1em;max-width:880px;">
             <?php echo wp_kses_post(__('One list, the URL first (the unfakeable anchor), the name beside it. <strong>This node</strong> is you. <strong>Not approved</strong> rows are pointers the map carries — visible, never talked to. <em>Test</em> runs the domain proof; <em>Say hello</em> / <em>Continue</em> open the chat. Besides the address and node ID it is paired with, the ping carries this node&#8217;s version and which numbering series that number belongs to, whether labels changed, how many meetings are open — and the profile fields you released under Settings. Never the content of anything. Banned nodes live under <em>Banned</em>.', 'cluster-one-kleinrock')); ?>
+        </p>
+        <?php /* 04.12.2026 (Neo), Kleinrock 0.3.8: Ein Satz dazu, was diese Liste verlaesst und was
+           von ihr verschwindet. Ort und Wortlaut sind ein Vorschlag (Nemesus entscheidet). */ ?>
+        <p style="opacity:.7;font-size:.92em;max-width:880px;">
+            <?php
+            /* translators: %d: Anzahl Tage. */
+            printf(esc_html__('What this node passes on: every node on this list that some node has reached within the last %d days — never one you have banned, and none that is still waiting for your yes. A pointer that no node has reached for that long drops off the list at the next refresh; nodes you are paired with stay.', 'cluster-one-kleinrock'), (int) (CLUSTER_ONE_FORGET_AFTER / DAY_IN_SECONDS));
+            ?>
         </p>
         <script>
         (function () {
@@ -3054,6 +3075,14 @@ function cluster_one_edge_approve(string $edge): bool {
     $a[$edge]['approved_at'] = time();
     cluster_one_save_paired_map($a);
 
+    /* 0.3.9: Erst jetzt kommt der Neue auf die Karte (siehe cluster_one_store_paired). */
+    if (function_exists('cluster_one_merge_pointer')) {
+        cluster_one_merge_pointer(
+            array('url' => (string) ($a[$edge]['url'] ?? ''), 'node_id' => (string) ($a[$edge]['name'] ?? '')),
+            (string) ($a[$edge]['url'] ?? '')
+        );
+    }
+
     if (function_exists('cluster_one_radar_fetch_peer')) {
         cluster_one_radar_fetch_peer(array(
             'url'   => (string) ($a[$edge]['url'] ?? ''),
@@ -3190,7 +3219,13 @@ function cluster_one_store_paired(string $url, string $name, string $token, stri
 
     // Direkten Peer auch auf die Karte setzen (nur Zeiger, kein Token).
     // Profil verfeinert sich später über Ping/Radar.
-    if (function_exists('cluster_one_merge_pointer')) {
+    /* 04.12.2026 (Neo), Kleinrock 0.3.9: NICHT, SOLANGE ER NUR WARTET. Bis 0.3.8 stand hier ohne Bedingung:
+           if (function_exists('cluster_one_merge_pointer')) { cluster_one_merge_pointer([...], $url); }
+       Damit lag jeder, der anklopfte, sofort auf der Karte und ging mit ihr an alle Nachbarn — beworben von einem
+       Knoten, der ihn noch nicht hereingelassen hatte (Zeuge Z7.1, Z7.2), und nach einem Nein blieb er dort stehen
+       (Z7.5). Wer anklopft, hat eine Adresse bewiesen, nicht mehr. Der Griff gehoert hinter die Zustimmung, wie der
+       Abgleich in cluster_one_edge_approve(); dort wird der Zeiger jetzt gelegt. */
+    if ((string) $a[$edge]['status'] !== 'pending' && function_exists('cluster_one_merge_pointer')) {
         cluster_one_merge_pointer(['url' => $url, 'node_id' => $name], $url);
     }
 }
@@ -4077,6 +4112,13 @@ if (!defined('CLUSTER_ONE_SYNC_MIN_FORCED'))define('CLUSTER_ONE_SYNC_MIN_FORCED'
 
 if (!defined('CLUSTER_ONE_SYNC_MIN_AUTO'))  define('CLUSTER_ONE_SYNC_MIN_AUTO', DAY_IN_SECONDS);
 
+/* 04.12.2026 (Neo), Kleinrock 0.3.8: DIE FRIST DES VERGESSENS. Ein Zeiger, den so lange kein Knoten selbst
+   erreicht hat, wird nicht mehr herausgegeben und faellt beim naechsten Abgleich von der Karte.
+   Dreissig Tage sind meine Wahl, nicht gemessen. Die Frist begrenzt zugleich die Reichweite: Eine Auskunft
+   wandert je Abgleich einen Knoten weiter; bei taeglichem Abgleich traegt sie also hoechstens etwa so viele
+   Knoten weit, wie die Frist Tage hat. */
+if (!defined('CLUSTER_ONE_FORGET_AFTER'))   define('CLUSTER_ONE_FORGET_AFTER', 30 * DAY_IN_SECONDS);
+
 
 /* --- Speicher: bekannte Zeiger (autoload=no), keyed by normalisierte URL --- */
 function cluster_one_known_nodes(): array {
@@ -4174,6 +4216,228 @@ function cluster_one_set_last_sync(int $t): void {
     update_option('cluster_one_last_sync', $t, false);
 }
 
+/* ======================================================================
+   04.12.2026 (Neo), Kleinrock 0.3.8 — DIE KARTE LERNT ZWEI DINGE:
+   DEN BANN BEIM HERAUSGEBEN UND DAS VERGESSEN.
+
+   Beides fiel am 04.12.2026 beim Nachlesen fuer einen Brief auf und wurde am
+   selben Tag vorgefuehrt (zeuge-karte.php: sechs Pruefungen rot auf 0.3.7).
+
+   1. DER BANN. 0.9.69 (F8) schrieb: "der Bannende bewarb ihn ueber seine eigene
+      Karte im ganzen Netz weiter" — und schloss den WIEDEREINTRITT beim Mischen.
+      Der Zeiger, der beim Paaren auf die Karte kam, blieb liegen, und
+      cluster_one_card_pointers() gab ihn weiter heraus. Der Bann ist ein Zustand
+      der Kante; die Karte LEITET ihn jetzt beim Lesen ab, statt beim Bannen zu
+      loeschen. Deshalb steht der Knoten nach dem Entbannen ohne zweiten
+      Schreibweg wieder da (P1-12).
+
+   2. DAS VERGESSEN. Ein Zeiger verliess die Karte nie: kein Ablauf, nur der
+      Ueberlauf bei 500 oder das Zuruecksetzen. Und weil jeder Knoten alles
+      herausgibt, was er kennt, hielten zwei Nachbarn einen toten Dritten
+      gegenseitig am Leben. 'seen' taugt nicht als Ablauf: Es wird gesetzt, wenn
+      IRGENDWER den Zeiger liefert, und geliefert wird nur, wenn sich die Karte
+      des Nachbarn geaendert hat. In einem ruhigen Netz altert es, obwohl alle
+      leben; in einem unruhigen wird es jung, obwohl einer tot ist.
+
+      Die Loesung ist die alte der Wegewahl: MIT JEDEM ZEIGER REIST SEIN ALTER,
+      und das Alter hat eine Wurzel.
+        - Wurzel ist der Kontakt aus erster Hand: ein Knoten antwortet mir an
+          seiner bewiesenen Adresse auf mein Token (Abgleich, Ping, Paarung).
+        - Ich merke je Zeiger 'kontakt' = wann das zuletzt geschah, soweit ich
+          weiss. Heraus gebe ich nicht den Zeitpunkt, sondern das ALTER in
+          Sekunden (Uhren verschiedener Knoten muessen nicht stimmen).
+        - Der Empfaenger rechnet zurueck und behaelt die JUENGSTE Auskunft.
+          Zwischen zwei Knoten, die beide keine Wurzel haben, wird ein Zeiger
+          dadurch nicht juenger. Der Kreis ist gebrochen.
+        - Aelter als CLUSTER_ONE_FORGET_AFTER: nicht mehr herausgeben, und beim
+          naechsten Abgleich, bei dem mindestens ein Nachbar antwortet, von der
+          Karte nehmen. Kanten bleiben immer stehen (wie beim Ueberlauf, F3).
+
+      WAS EIN LUEGNER DAMIT KANN, und warum das hier geht, obwohl F3 einen
+      uebertragenen Frische-Stempel verworfen hat:
+        - Er kann "jung" behaupten. Dann bleibt ein toter Zeiger bei denen
+          stehen, die ihm zuhoeren. Das ist der Zustand bis 0.3.7, nicht mehr.
+        - Er kann "alt" behaupten oder schweigen. Das nimmt mir nichts, solange
+          ein anderer jung meldet: die juengste Auskunft gilt, und keine
+          Auskunft macht aelter, was ich schon weiss.
+        - Wer beim UEBERLAUF fliegt, bestimmt weiter das lokale 'seen'. F3
+          verwarf den Stempel als Schluessel der VERDRAENGUNG ("dann bestimmte
+          der Absender, wer fliegt"); dort bleibt alles, wie es ist.
+
+      BENANNTE GRENZEN:
+        - Ein Nachbar auf einer Fassung ohne Alter buergt wie bisher fuer alles,
+          was er fuehrt. Vergessen wird erst, wo alle auf dem Weg das Alter
+          sprechen.
+        - Wer niemanden erreicht, vergisst nichts. Nach "Alle Verbindungen
+          loesen" bleiben die Adressen stehen, wie es dort versprochen ist; erst
+          der naechste Abgleich mit einem lebenden Nachbarn raeumt auf.
+        - Eingehender Kontakt (der Nachbar fragt MICH) zaehlt nicht als
+          Lebenszeichen; nur, was ich selbst erreiche.
+        - Der Transfer-Sparer spart nur noch innerhalb eines Tages: der Tag des
+          Kontakts steht im Fingerprint, sonst erfuehre niemand, dass ein
+          Knoten noch lebt.
+   ====================================================================== */
+
+/** Die Bann-Schluessel dieses Knotens, EINMAL gebaut (grob, s. cluster_one_bann_key).
+ *  Diese Schleife stand bis 0.3.7 nur in cluster_one_merge_pointers(); jetzt fragen drei. */
+function cluster_one_gebannte_schluessel(): array {
+    $gebannt = array();
+    foreach (cluster_one_get_paired_map() as $e) {
+        if ((string) ($e['status'] ?? '') === 'banned') {
+            $k = cluster_one_bann_key((string) ($e['url'] ?? ''));
+            if ($k !== '') {
+                $gebannt[$k] = true;
+            }
+        }
+    }
+    return $gebannt;
+}
+
+/** Wann dieser Zeiger zuletzt AUS ERSTER HAND erreicht wurde, soweit dieser Knoten es weiss.
+ *  Ein Zeiger aus der Zeit vor 0.3.8 traegt das Feld nicht; fuer ihn gilt 'seen' — das ist
+ *  alles, was der Knoten ueber ihn weiss, und mehr behauptet er nicht. */
+function cluster_one_zeiger_kontakt(array $n): int {
+    return (int) ($n['kontakt'] ?? ($n['seen'] ?? 0));
+}
+
+/** Die Zeilen, die dieser Knoten ueber ANDERE herausgibt: nicht er selbst, kein Gebannter,
+ *  nichts Verjaehrtes. EINE Quelle fuer die Karte und fuer ihren Fingerprint. */
+function cluster_one_karte_zeilen(): array {
+    $self    = cluster_one_norm_url(cluster_one_self_base_url());
+    $gebannt = cluster_one_gebannte_schluessel();
+    /* 0.3.9: Wer bei mir nur WARTET, wird nicht herausgegeben — auch nicht als Hoerensagen eines Nachbarn
+       (Zeuge Z7.7) und auch nicht mit einem Zeiger, den eine aeltere Fassung beim Anklopfen gelegt hat.
+       Abgeleitet beim Lesen, wie der Bann: nichts wird geloescht, nach dem Ja oder Nein gilt wieder die Karte. */
+    $wartend = array();
+    foreach (cluster_one_get_paired_map() as $e) {
+        if ((string) ($e['status'] ?? '') === 'pending') {
+            $wartend[cluster_one_norm_url((string) ($e['url'] ?? ''))] = true;
+        }
+    }
+    $now     = time();
+    $out     = array();
+    foreach (cluster_one_known_nodes() as $n) {
+        if (!is_array($n)) {
+            continue;
+        }
+        $u = (string) ($n['url'] ?? '');
+        if ($u === '' || cluster_one_norm_url($u) === $self) {
+            continue;
+        }
+        if (isset($gebannt[cluster_one_bann_key($u)])) {
+            continue; // der Bann: nicht weiterreichen
+        }
+        if (isset($wartend[cluster_one_norm_url($u)])) {
+            continue; // 0.3.9: wartet auf mein Ja: nicht weiterreichen
+        }
+        $k = cluster_one_zeiger_kontakt($n);
+        if ($now - $k > CLUSTER_ONE_FORGET_AFTER) {
+            continue; // verjaehrt: nicht weiterreichen
+        }
+        $out[] = array(
+            'url'      => $u,
+            'node_id'  => (string) ($n['node_id'] ?? ''),
+            'label_ts' => (int) ($n['label_ts'] ?? 0), // v0.1.3
+            'kontakt'  => $k,
+        );
+    }
+    return $out;
+}
+
+/** Das Vergessen. Nimmt von der Karte, was laenger als die Frist niemand erreicht hat.
+ *
+ *  KANTEN BLEIBEN, in jedem Zustand — eine Kante ist eine Beziehung, die ein Mensch
+ *  hergestellt hat (F3), und sie faellt nie von selbst. Sie wird nur nicht mehr
+ *  herausgegeben, solange sie schweigt.
+ *
+ *  EIN ZEIGER OHNE STEMPEL (aus der Zeit vor 0.3.8) bekommt hier seinen ersten: jetzt.
+ *  Die Frist beginnt fuer ihn mit dem ersten Abgleich nach dem Aufspielen, nicht mit
+ *  einem 'seen', das in einem ruhigen Netz Monate alt sein kann.
+ *
+ *  Rein rechnend: nimmt eine Karte, gibt eine Karte. Wer schreibt, ist der Aufrufer. */
+function cluster_one_karte_vergessen(array $map): array {
+    $now    = time();
+    $kanten = array();
+    foreach (cluster_one_get_paired_map() as $e) {
+        $u = cluster_one_norm_url((string) ($e['url'] ?? ''));
+        if ($u !== '') {
+            $kanten[$u] = true;
+        }
+    }
+    foreach ($map as $k => $v) {
+        if (!is_array($v)) {
+            continue;
+        }
+        if (!isset($v['kontakt'])) {
+            $map[$k]['kontakt'] = $now;
+            continue;
+        }
+        if (isset($kanten[$k])) {
+            continue;
+        }
+        if ($now - (int) $v['kontakt'] > CLUSTER_ONE_FORGET_AFTER) {
+            unset($map[$k]);
+        }
+    }
+    return $map;
+}
+
+/** Ein Lebenszeichen aus erster Hand: Diese Adressen haben mir gerade selbst geantwortet.
+ *
+ *  $buerge: Ein Nachbar auf einer Fassung OHNE Alter hat "unveraendert" gesagt. Dann steht
+ *  er wie bisher fuer alles, was zuletzt ueber ihn kam (Feld 'via') — sonst verjaehrte bei
+ *  mir, was er in Wahrheit weiter fuehrt, und kaeme beim naechsten vollen Transfer zurueck.
+ *
+ *  Geschrieben wird hoechstens einmal je Stunde und Zeiger: Die Mesh-Seite ruft dies bei
+ *  jedem Aufruf, und ein Seitenaufruf soll keine Schreiblast sein. */
+function cluster_one_karte_lebenszeichen(array $urls, string $buerge = ''): void {
+    $ziel = array();
+    foreach ($urls as $u) {
+        $k = cluster_one_norm_url((string) $u);
+        if ($k !== '') {
+            $ziel[$k] = true;
+        }
+    }
+    $b = $buerge !== '' ? cluster_one_norm_url($buerge) : '';
+    if (empty($ziel) && $b === '') {
+        return;
+    }
+    $map     = cluster_one_known_nodes();
+    $now     = time();
+    $bewegt  = false;
+    foreach ($map as $k => $v) {
+        if (!is_array($v)) {
+            continue;
+        }
+        if (!isset($ziel[$k]) && !($b !== '' && (string) ($v['via'] ?? '') === $b)) {
+            continue;
+        }
+        if ($now - (int) ($v['kontakt'] ?? 0) < HOUR_IN_SECONDS) {
+            continue;
+        }
+        $map[$k]['kontakt'] = $now;
+        $bewegt = true;
+    }
+    if ($bewegt) {
+        cluster_one_save_known_nodes($map);
+    }
+}
+
+/** Was die Route /radar einer aktiven Kante antwortet. Stand bis 0.3.7 in der Route selbst;
+ *  hier, damit ein Zeuge sie fahren kann. 'ages' sagt dem Frager, dass diese Karte das Alter
+ *  spricht — auch in der kurzen Antwort, in der kein Zeiger steht. */
+function cluster_one_radar_antwort(string $asked): array {
+    $fp = cluster_one_card_fingerprint();
+    if ($asked !== '' && hash_equals($fp, $asked)) {
+        return array('fingerprint' => $fp, 'unchanged' => true, 'ages' => true);
+    }
+    return array(
+        'fingerprint' => $fp,
+        'nodes'       => cluster_one_card_pointers(),
+        'ages'        => true,
+    );
+}
+
 /* --- Eigener Zeiger (nur wenn benannt; nie ein Token, nie Profil) --- */
 function cluster_one_self_pointer(): ?array {
     if (!cluster_one_has_name()) {
@@ -4188,23 +4452,28 @@ function cluster_one_self_pointer(): ?array {
 
 /* --- Die Karte, die dieser Knoten herausgibt: eigener Zeiger + bekannte
    Zeiger. Ausschließlich Zeiger, niemals Token. --- */
+/* 04.12.2026 (Neo), Kleinrock 0.3.8: Bis 0.3.7 lief hier eine Schleife ueber
+   cluster_one_known_nodes(), die NUR den eigenen Knoten und leere Adressen ausliess:
+       if ($u === '' || cluster_one_norm_url($u) === cluster_one_norm_url($self)) { continue; }
+   Ein Gebannter und ein seit Jahren Toter gingen mit hinaus. Die Auswahl steht jetzt in
+   cluster_one_karte_zeilen(). NEU AUF DER LEITUNG: 'age', Sekunden seit dem letzten Kontakt
+   aus erster Hand. Der eigene Zeiger traegt 0 — wer antwortet, lebt. Ein Knoten auf alter
+   Fassung liest das Feld nicht (seine Weissliste kennt es nicht) und verhaelt sich wie bisher. */
 function cluster_one_card_pointers(): array {
-    $self = cluster_one_self_base_url();
-    $out  = [];
+    $out = [];
 
     $sp = cluster_one_self_pointer();
     if ($sp !== null) {
-        $out[] = $sp;
+        $sp['age'] = 0;
+        $out[]     = $sp;
     }
-    foreach (cluster_one_known_nodes() as $n) {
-        $u = (string) ($n['url'] ?? '');
-        if ($u === '' || cluster_one_norm_url($u) === cluster_one_norm_url($self)) {
-            continue;
-        }
+    $now = time();
+    foreach (cluster_one_karte_zeilen() as $z) {
         $out[] = [
-            'url'     => $u,
-            'node_id' => (string) ($n['node_id'] ?? ''),
-            'label_ts' => (int) ($n['label_ts'] ?? 0), // v0.1.3
+            'url'      => $z['url'],
+            'node_id'  => $z['node_id'],
+            'label_ts' => $z['label_ts'], // v0.1.3
+            'age'      => max(0, $now - (int) $z['kontakt']),
         ];
     }
     return $out;
@@ -4212,14 +4481,29 @@ function cluster_one_card_pointers(): array {
 
 /* --- Kurzer Fingerprint der eigenen Karte. Ändert sich, sobald sich der
    Satz oder ein Profil ändert -> der Frager kann den Transfer überspringen. --- */
+/* 04.12.2026 (Neo), Kleinrock 0.3.8: Bis 0.3.7 las der Fingerprint cluster_one_card_pointers()
+   und bestand je Zeiger aus Adresse, Name und label_ts. Jetzt kommt bei fremden Zeigern der TAG
+   des letzten Kontakts dazu. Ohne ihn bliebe der Fingerprint gleich, waehrend ein Knoten weiter
+   lebt; der Frager bekaeme "unveraendert", erfuehre nichts davon und liesse ihn verjaehren.
+   Der Tag und nicht das Alter: das Alter aendert sich jede Sekunde, der Tag nur, wenn es etwas
+   Neues gibt. Der eigene Zeiger traegt keinen Tag. */
 function cluster_one_card_fingerprint(): string {
-    $ptrs = cluster_one_card_pointers();
     $rows = [];
-    foreach ($ptrs as $p) {
+    $sp   = cluster_one_self_pointer();
+    if ($sp !== null) {
         $rows[] = implode('|', [
-            cluster_one_norm_url((string) $p['url']),
-            (string) $p['node_id'],
-            (string) ($p['label_ts'] ?? 0), // v0.1.3
+            cluster_one_norm_url((string) $sp['url']),
+            (string) $sp['node_id'],
+            (string) ($sp['label_ts'] ?? 0), // v0.1.3
+            '',
+        ]);
+    }
+    foreach (cluster_one_karte_zeilen() as $z) {
+        $rows[] = implode('|', [
+            cluster_one_norm_url((string) $z['url']),
+            (string) $z['node_id'],
+            (string) $z['label_ts'],
+            (string) intdiv((int) $z['kontakt'], DAY_IN_SECONDS),
         ]);
     }
     sort($rows);
@@ -4238,12 +4522,22 @@ function cluster_one_clean_pointer(array $raw, string $via): ?array {
     if ($url === cluster_one_norm_url(cluster_one_self_base_url())) {
         return null; // sich selbst nicht aufnehmen
     }
+    /* 04.12.2026 (Neo), Kleinrock 0.3.8: DAS ALTER. Fehlt das Feld, spricht der Absender eine
+       Fassung ohne Alter (oder es ist der Zeiger aus der eigenen Paarung): dann gilt wie bisher
+       "eben geliefert". Ein Zeiger, der schon verjaehrt ankommt, wird nicht aufgenommen.
+       'seen' bleibt, was es war: lokal gesetzt, Schluessel des Ueberlaufs (F3). */
+    $now      = time();
+    $c1_alter = (array_key_exists('age', $raw) && is_numeric($raw['age'])) ? max(0, (int) $raw['age']) : 0;
+    if ($c1_alter > CLUSTER_ONE_FORGET_AFTER) {
+        return null;
+    }
     return [
         'url'      => $url,
         'node_id'  => sanitize_text_field(substr((string) ($raw['node_id'] ?? ''), 0, 100)),
         'label_ts' => (int) ($raw['label_ts'] ?? 0), // v0.1.3
-        'seen'     => time(),
+        'seen'     => $now,
         'via'      => cluster_one_norm_url($via),
+        'kontakt'  => $now - $c1_alter,
     ];
 }
 
@@ -4301,18 +4595,12 @@ function cluster_one_trim_known(array $map): array {
  *  einem Test-Knopf daneben, kam nach jedem Abgleich zurueck, und der Bannende
  *  bewarb ihn ueber seine eigene Karte im ganzen Netz weiter.
  *  Die Bannliste wird EINMAL je Durchgang gebaut, nicht je Zeiger. */
-function cluster_one_merge_pointers(array $ptrs, string $via): int {
+function cluster_one_merge_pointers(array $ptrs, string $via, bool $via_lebt = false): int {
     $map = cluster_one_known_nodes();
 
-    $gebannt = array();
-    foreach (cluster_one_get_paired_map() as $e) {
-        if ((string) ($e['status'] ?? '') === 'banned') {
-            $k = cluster_one_bann_key((string) ($e['url'] ?? ''));
-            if ($k !== '') {
-                $gebannt[$k] = true;
-            }
-        }
-    }
+    // 04.12.2026 (Neo), 0.3.8: Die Schleife, die hier die Bannliste baute, steht jetzt in
+    // cluster_one_gebannte_schluessel() — unveraendert, nur mit zwei weiteren Fragern.
+    $gebannt = cluster_one_gebannte_schluessel();
 
     $neu = 0;
     foreach ($ptrs as $raw) {
@@ -4326,7 +4614,23 @@ function cluster_one_merge_pointers(array $ptrs, string $via): int {
         if (!isset($map[$p['url']])) {
             $neu++;
         }
+        // 0.3.8: Die JUENGSTE Auskunft gilt. Eine Lieferung macht nie aelter, was ich weiss.
+        $c1_alt = (isset($map[$p['url']]) && is_array($map[$p['url']])) ? (int) ($map[$p['url']]['kontakt'] ?? 0) : 0;
+        if ($c1_alt > $p['kontakt']) {
+            $p['kontakt'] = $c1_alt;
+        }
         $map[$p['url']] = $p;
+    }
+
+    /* 0.3.8: $via_lebt sagt der Aufrufer, wenn der Lieferant mir GERADE SELBST geantwortet hat
+       (cluster_one_radar_fetch_peer). Das ist Kontakt aus erster Hand, und er gilt der Adresse,
+       die ICH bewiesen habe — nicht der, unter der er sich auf seiner Karte selbst nennt (P0-6).
+       Im selben Schreibvorgang, damit F10 gilt: ein Abgleich, ein UPDATE. */
+    if ($via_lebt) {
+        $c1_vk = cluster_one_norm_url($via);
+        if (isset($map[$c1_vk]) && is_array($map[$c1_vk])) {
+            $map[$c1_vk]['kontakt'] = time();
+        }
     }
 
     if (count($map) > CLUSTER_ONE_KNOWN_MAX) {
@@ -4377,6 +4681,10 @@ function cluster_one_radar_fetch_peer(array $peer): array {
 
     // Unverändert? Dann gab es keinen Transfer – Fingerprint behalten.
     if (!empty($data['unchanged'])) {
+        /* 04.12.2026 (Neo), 0.3.8: Auch die kurze Antwort ist ein Lebenszeichen des Nachbarn.
+           Spricht er das Alter nicht ('ages' fehlt), buergt er wie bisher fuer alles, was ueber
+           ihn kam; spricht er es, hat sich nichts geaendert und es gibt nichts aufzufrischen. */
+        cluster_one_karte_lebenszeichen(array($url), !empty($data['ages']) ? '' : $url);
         return ['ok' => true, 'discovered' => 0, 'unchanged' => true];
     }
 
@@ -4386,7 +4694,8 @@ function cluster_one_radar_fetch_peer(array $peer): array {
         // wird in einem Zug, mit genau einem Schreibvorgang am Ende.
         $discovered = cluster_one_merge_pointers(
             array_slice(array_values($data['nodes']), 0, CLUSTER_ONE_INGEST_MAX),
-            $url
+            $url,
+            true // 0.3.8: der Nachbar hat gerade selbst geantwortet
         );
     }
 
@@ -4412,11 +4721,13 @@ function cluster_one_radar_sync(bool $forced = false): array {
 
     $asked = 0;
     $disc  = 0;
+    $c1_erreicht = 0; // 0.3.8: wie viele Nachbarn in diesem Lauf geantwortet haben
     foreach (cluster_one_get_peers() as $peer) {
         $asked++;
         $r = cluster_one_radar_fetch_peer($peer);
         if (!empty($r['ok'])) {
             $disc += (int) ($r['discovered'] ?? 0);
+            $c1_erreicht++;
         }
         /* GABEL 0.9.69 (F10): FORTSCHRITT WIRD SOFORT FESTGEHALTEN.
            Bis hier stand set_last_sync() erst HINTER der Schleife. Bricht der
@@ -4430,6 +4741,21 @@ function cluster_one_radar_sync(bool $forced = false): array {
     }
 
     cluster_one_set_last_sync($now);
+
+    /* 04.12.2026 (Neo), Kleinrock 0.3.8: HIER WIRD VERGESSEN, und nur hier.
+       Erst NACH dem Mischen (was ein Nachbar eben jung gemeldet hat, bleibt), und nur, wenn
+       mindestens einer geantwortet hat: Wer niemanden erreicht, weiss nichts Neues, und wer
+       nichts Neues weiss, raeumt nicht auf. Sonst leerte ein Ausfall des eigenen Hosters oder
+       "Alle Verbindungen loesen" nach dreissig Tagen die Karte, deren Adressen dort ausdruecklich
+       stehen bleiben sollen. */
+    if ($c1_erreicht > 0) {
+        $c1_karte = cluster_one_known_nodes();
+        $c1_rest  = cluster_one_karte_vergessen($c1_karte);
+        if ($c1_rest !== $c1_karte) {
+            cluster_one_save_known_nodes($c1_rest);
+        }
+    }
+
     return ['status' => 'ok', 'age' => 0, 'asked' => $asked, 'discovered' => $disc];
 }
 
@@ -4965,18 +5291,15 @@ add_action('rest_api_init', function () {
                 return new WP_REST_Response(null, 403);
             }
 
-            $fp    = cluster_one_card_fingerprint();
             $asked = preg_replace('/[^a-f0-9]/i', '', (string) $request->get_param('fingerprint'));
             $asked = substr($asked, 0, 64);
 
-            if ($asked !== '' && hash_equals($fp, $asked)) {
-                return new WP_REST_Response(['fingerprint' => $fp, 'unchanged' => true], 200);
-            }
-
-            return new WP_REST_Response([
-                'fingerprint' => $fp,
-                'nodes'       => cluster_one_card_pointers(),
-            ], 200);
+            /* 04.12.2026 (Neo), 0.3.8: Die Antwort stand bis 0.3.7 hier in der Route:
+                   $fp = cluster_one_card_fingerprint();
+                   stimmt der gefragte Fingerprint -> ['fingerprint' => $fp, 'unchanged' => true]
+                   sonst -> ['fingerprint' => $fp, 'nodes' => cluster_one_card_pointers()]
+               Sie steht jetzt in cluster_one_radar_antwort() und traegt zusaetzlich 'ages'. */
+            return new WP_REST_Response(cluster_one_radar_antwort((string) $asked), 200);
         },
     ]);
 });
@@ -5031,10 +5354,16 @@ function cluster_one_url_is_edge(string $url): string {
 function cluster_one_discovered_nodes(): array {
     $self = cluster_one_norm_url(cluster_one_self_base_url());
     $out  = [];
+    /* 04.12.2026 (Neo), 0.3.8: Der Bann urteilt grob (cluster_one_bann_key). Eine zweite
+       Schreibweise des Gebannten, die schon vor dem Bann auf der Karte lag ('www.'), stand hier
+       weiter mit Test-Knopf — und der Knopf wurde dann von pair_with() abgewiesen. Verjaehrtes
+       wird hier NICHT ausgeblendet: was im Speicher steht, zeigt die Liste, bis der Abgleich es nimmt. */
+    $c1_gebannt = cluster_one_gebannte_schluessel();
     foreach (cluster_one_known_nodes() as $n) {
         $u = cluster_one_norm_url((string) ($n['url'] ?? ''));
         if ($u === '' || $u === $self) continue;
         if (cluster_one_url_is_edge($u) !== '') continue; // schon Kante -> steht oben
+        if (isset($c1_gebannt[cluster_one_bann_key($u)])) continue; // 0.3.8
         $out[] = $n;
     }
     // Jüngste zuerst.
@@ -6535,7 +6864,10 @@ function cluster_one_kleinrock_steckbrief(): array {
 add_filter('cluster_one_hilfetexte', function ($c1_t) {
     if (!is_array($c1_t)) { return $c1_t; }
     $c1_t['hello']       = __('The hello chat is the first line between this node and a node it is paired with: what you write here goes to the other node and is answered there. It is for making contact, not for keeping records; what should stay goes into a thread. If a translator is set up, whoever needs a translation can ask for one.', 'cluster-one-kleinrock');
-    $c1_t['banned']      = __('The ban list is local and one-sided: a node you put here is kept away from this node, and it is not told. No request, no consent, no message across the mesh — every node keeps its own list. Striking a node off lifts the ban just as quietly.', 'cluster-one-kleinrock');
+    /* 04.12.2026 (Neo), Kleinrock 0.3.9: bis 0.3.8 stand hier „... is kept away from this node, and it is not told."
+       Geschickt wird ihm nichts, das stimmt. Aber er erfaehrt es: /pair antwortet einem Gebannten mit 'banned', sein
+       Ping kommt mit dem Bann zurueck, und seine Hallo-Seite sagt „This node has banned you from their side." */
+    $c1_t['banned']      = __('The ban list is local and one-sided: a node you put here is kept away from this node. No request, no consent, no message across the mesh — every node keeps its own list. The banned node is not sent a word; it finds out when it next knocks here, and then it is told plainly that it is banned. Striking a node off lifts the ban just as quietly — it notices when its next attempt goes through.', 'cluster-one-kleinrock');
     $c1_t['friends']     = __('The friends list is the counterpart of the ban list, just as local and one-sided: no request, no consent, no message across the mesh. Every node keeps its own list, and what it means for you is yours to decide. A friend here is not necessarily one over there.', 'cluster-one-kleinrock');
     $c1_t['suggestions'] = __('AI suggestions is a drawing board, empty on purpose: it waits for labels. Suggesting what might interest you would need an AI check across collected labels, and that does not exist yet. Better an empty page that says so than a function that pretends.', 'cluster-one-kleinrock');
     return $c1_t;

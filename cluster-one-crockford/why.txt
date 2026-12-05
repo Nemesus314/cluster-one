@@ -309,6 +309,16 @@ offen: Wer nie gegen die Sperre gelaufen ist, erführe erst durch die
 freundliche Nachricht, dass er gesperrt war. Also nur benachrichtigen, wenn
 der Bann jemals gewirkt hat.)
 
+*Zusatz vom 4. Dezember 2026 (Boden 1.24.0), weil der Absatz darüber eine Absicht
+beschreibt und nicht den Stand:* Gebaut ist die stille Hälfte. Entbannen
+verschickt keine Nachricht; der entbannte Knoten merkt es daran, dass sein
+nächster Versuch durchgeht. Auch der Bann bleibt nicht ganz still: Wer gegen
+die Sperre läuft, bekommt offen gesagt, dass er gebannt ist. Gefragt wird nur
+in einem Fall, und ohne dass dafür etwas gesendet würde: Haben zwei Knoten
+einander gebannt und hebt einer seinen Bann auf, dann fragt der andere seinen
+SysOp, ob er zurück entbannen will – erkannt allein daran, dass der erste
+wieder anklopft.
+
 **Konsequenz:** Jeder neue Eingriffspfad braucht seinen Zeugen. Ein Handler, der
 fremde Inhalte verändert und keine Spur hinterlässt, ist ein Fehler — auch wenn
 er funktioniert.
@@ -580,7 +590,7 @@ Beteiligten aus Mensch und KI.
 
 ---
 
-*Cluster One · why.txt · Boden 1.22.2, 3. November 2026. Der Text stammt vom 18. August 2026 (Stand v0.9.30); die Datei hieß bis zum 2. November 2026 why.md.*
+*Cluster One · why.txt · Boden 1.24.0, 4. Dezember 2026. Der Text stammt vom 18. August 2026 (Stand v0.9.30), mit einem datierten Zusatz vom 4. Dezember 2026 zur Bann-Mechanik; die Datei hieß bis zum 2. November 2026 why.md. Diese Fußzeile nannte bis Boden 1.23.0 „Boden 1.22.2, 3. November 2026".*
 *Entstanden im Gespräch zwischen dem Autor und einer KI, entlang der
 Arbeitsweise aus Abschnitt 8.*
 
@@ -830,6 +840,15 @@ In the ban mechanism the real idea sits in an **asymmetry**: banning happens
 silently, **unbanning is announced** — the unbanned node gets a message and the
 question whether it wants to unban in return. The system only ever sends the
 opened door, never the blow.
+
+*Addition of 4 December 2026 (Boden 1.24.0), because the paragraph above
+describes an intention and not the state:* what is built is the silent half.
+Unbanning sends no message; the unbanned node notices because its next attempt
+goes through. Nor is the ban entirely silent: whoever runs into it is told
+plainly that it is banned. A question is asked in one case only, and without
+anything being sent for it: when two nodes have banned each other and one lifts
+its ban, the other asks its SysOp whether to unban in return – recognised
+solely by the first one knocking again.
 
 **Consequence:** every new intervention path needs its witness. A handler that
 changes foreign content and leaves no trace is a bug — even if it works.
@@ -1094,6 +1113,6 @@ with a growing number of participants, human and AI.
 
 ---
 
-*Cluster One · why.txt (why.md until 2 November 2026) — English part. See the German part above for the original
+*Cluster One · why.txt (why.md until 2 November 2026; one dated addition of 4 December 2026 on the ban mechanism) — English part. See the German part above for the original
 wording. Both halves are kept in one file on purpose: two copies of one truth
 drift apart, and this project already learned that lesson from a version number.*

@@ -358,6 +358,23 @@ if ( ! class_exists( 'Pacioli_Ausfuhr' ) ) {
 				return new WP_Error( 'pacioli_einfuhr_inhalt', __( 'The file opened, but what is inside is not a list of AIs.', 'cluster-one-pacioli' ) );
 			}
 
+			/* 0.10.4 (04.12.2026, Neo) — DIE FASSUNG IM LEIB WIRD GELESEN. `packen()` schreibt sie seit dem
+			 * 10.10. hinein ('fassung' => self::FASSUNG), geprueft wurde beim Oeffnen nur die erste Zeile der
+			 * Datei. Eine Zahl, die geschrieben und nie gelesen wird, ist eine Zusage ohne Einloeser. Fehlt
+			 * sie, gilt die Datei wie bisher (die erste Zeile hat schon gestimmt); steht eine andere da, wird
+			 * nicht geraten. Vorgefuehrt mit zeuge-ausfuhr.php. */
+			if ( isset( $daten['fassung'] ) && (int) $daten['fassung'] !== self::FASSUNG ) {
+				return new WP_Error(
+					'pacioli_einfuhr_fassung_leib',
+					sprintf(
+						/* translators: 1: Fassung in der Datei, 2: Fassung, die dieses Plugin liest. */
+						__( 'The file opened, but its content says version %1$d and this plugin reads version %2$d. Nothing has been changed.', 'cluster-one-pacioli' ),
+						(int) $daten['fassung'],
+						self::FASSUNG
+					)
+				);
+			}
+
 			return array( 'kis' => $daten['kis'], 'kopf' => $kopf );
 		}
 

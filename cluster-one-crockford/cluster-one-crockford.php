@@ -3,7 +3,7 @@
  * Plugin Name:       Cluster One — Crockford
  * Plugin URI:        https://christianermisch.com/
  * Description:       Site context for AIs — what an AI needs to understand this site.
- * Version:           0.6.9
+ * Version:           0.6.11
  * Requires at least: 7.0
  * Requires PHP:      7.4
  * Author:            Christian Ermisch (Nemesus)
@@ -129,7 +129,7 @@ defined('ABSPATH') || exit;
        Werkzeug, das TEXT liest, zwei verschiedene Dinge.
    Also die Form des Hauses und nicht meine. */
 if (!defined('CLUSTER_ONE_CROCKFORD_VERSION')) {
-    define('CLUSTER_ONE_CROCKFORD_VERSION', '0.6.9');
+    define('CLUSTER_ONE_CROCKFORD_VERSION', '0.6.11');
 }
 
 /* Kasper zuerst. Er steht vollstaendig hinter einem function_exists-Riegel:
@@ -261,7 +261,7 @@ add_filter('cluster_one_produkt', function ($c1_liste) {
            cluster_one_produkte). Der Boden-Stand ist der, gegen den gebaut wurde; er
            wird mit jeder Boden-Runde fortgeschrieben, sonst sagt das Dach etwas Altes. */
         'werft' => 'Nemesus',
-        'boden' => '1.23.0',
+        'boden' => '1.25.0',
     );
     return $c1_liste;
 });

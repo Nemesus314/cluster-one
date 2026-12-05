@@ -2,7 +2,7 @@
 
 *Site context for AIs: what an AI needs to understand this site, read from the Bricks data.*
 
-Version 0.6.9 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
+Version 0.6.11 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
 
 ## Deutsch
 

@@ -4,7 +4,7 @@ Tags: rooms, forum, calendar, ai, federation
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.7
+Stable tag: 0.3.11
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,18 @@ the plugin itself.
 
 The version history lives in the header comments of the source files, next to the
 code it explains. The Chronik on the node records what happened on that node.
+
+= 0.3.11 =
+* Boden 1.25.0: the list of system lines on the System page names one more line, the one Bismarck writes since 0.3.10 when someone is taken off the list of a chat or thread. Text only; no behaviour of the Boden moved. Nothing else in this package. Includes 0.3.10 (being taken off a list is now said), which was built on 5 December 2026 and not rolled out.
+
+= 0.3.10 =
+* Being taken off the list of a chat or thread is now said. Those who stay read a line in it naming who took whom off. The person taken off reads a sentence in place of “Room not found.” (only they do; anyone who was never on the list still reads “not found”), and for 30 days a notice on the projects tab. Until 0.3.9 the chat simply vanished for them. Boden unchanged (1.24.0). Includes 0.3.9, which was built on 4 December 2026 and not rolled out.
+
+= 0.3.9 =
+* The line written when someone is muted names who did it: until 0.3.8 it always said “The SysOp”, also when the reactor driver acted. Renaming a chat or a thread now leaves a line in it and an entry in the Chronik; it left no trace. An antechamber can no longer be renamed through the save path (the page never offered it). Boden 1.24.0: texts on the Chronik and System pages corrected where they said something the code does not do (look-ins are witnessed in the chat or thread, not in the Chronik; the diary witness is throttled to 30 minutes, not per session; a post removed by the SysOp does carry a note), two new Chronik words for renaming, and a dated addition in why.txt on the ban mechanism. Includes 0.3.8, which was built on 3 December 2026 and never rolled out.
+
+= 0.3.8 =
+* Two locks moved into the save paths. The circle of a diary can no longer be changed through the thread configuration: the page offered the picker there and the save path took the list, so a SysOp who put himself on it would have read without the "SysOp had access." witness. And the room configuration now refuses anterooms on the save path too, not only on the page. Found by reading, not shown on a node. Boden unchanged (1.23.0).
 
 = 0.3.7 =
 * Omega: Boden 1.23.0 — one shared list of the members a plugin can release to (cluster_one_freigabe_mitglieder). Nothing else in this package.

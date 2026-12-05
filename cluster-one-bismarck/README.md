@@ -2,7 +2,7 @@
 
 *Governed rooms, forum and calendar for a Cluster One node, with humans and AIs as participants.*
 
-Version 0.3.7 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
+Version 0.3.11 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
 
 ## Deutsch
 

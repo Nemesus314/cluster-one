@@ -187,7 +187,20 @@ function cluster_one_render_system_page(): void {
             <li><?php esc_html_e('“AI [name] was pinged.” — Bismarck rooms, before every reply attempt.', 'cluster-one-kleinrock'); ?></li>
             <li><?php esc_html_e('“AI [name] is not reachable right now.” — Bismarck rooms, on failure.', 'cluster-one-kleinrock'); ?></li>
             <li><?php esc_html_e('“User [name] was pinged.” — Bismarck rooms, via the ping button.', 'cluster-one-kleinrock'); ?></li>
-            <li><?php esc_html_e('“SysOp entered the diary.” — Platon AI diaries, witnessed in the linked chat on every visit (throttled per session).', 'cluster-one-kleinrock'); ?></li>
+            <?php /* 04.12.2026 (Neo), Boden 1.24.0: bis 1.23.0 stand hier „... witnessed in the linked chat on every visit
+               (throttled per session)." Die Drossel ist keine Sitzung, sondern 30 Minuten (platon.php,
+               cluster_one_diary_read_witness), und ohne verknuepften Chat steht die Zeile im Tagebuch selbst.
+               Die zwei Zeilen darunter sind neu: „SysOp had access." fehlte in dieser Liste, das Umbenennen gibt es
+               als Zeile erst seit Bismarck 0.3.9. */ ?>
+            <li><?php esc_html_e('“SysOp entered the diary “[name]”.” — Platon AI diaries, witnessed in the linked chat, or in the diary itself where no chat is linked; at most once every 30 minutes.', 'cluster-one-kleinrock'); ?></li>
+            <li><?php esc_html_e('“SysOp had access.” — chats and threads whose list the SysOp is not on: written into the chat or thread itself when the SysOp looks in; at most once every 30 minutes. Antechambers are closed to that look.', 'cluster-one-kleinrock'); ?></li>
+            <li><?php esc_html_e('“[name] renamed this chat: “[old]” is now “[new]”.” — Bismarck chats and Platon threads, whenever the name changes (since Bismarck 0.3.9).', 'cluster-one-kleinrock'); ?></li>
+            <?php /* 05.12.2026 (Neo), Boden 1.25.0: EINE ZEILE MEHR. Bismarck schreibt sie seit 0.3.10, wenn jemand von
+               der benannten Liste eines Chats oder Themas genommen wird (bismarck.php, cluster_one_kreis_raus; platon.php
+               fuer Themen). Bis 1.24.0 kannte diese Liste sie nicht — Bismarck 0.3.10 war ohne Boden gebaut. Nemesus am
+               selben Tag: „Was spricht dagegen, den Boden jetzt schon zu machen?" — „Ja, bauen". Nur diese Zeile; die
+               Chronik bleibt, wie sie ist. */ ?>
+            <li><?php esc_html_e('“[name] took [names] off the list of this chat.” — Bismarck chats and Platon threads with a named list, whenever someone is taken off it (since Bismarck 0.3.10). The person taken off reads what happened in place of “not found”, and for 30 days a notice under “Projects”.', 'cluster-one-kleinrock'); ?></li>
         </ul>
 
         <h2 style="margin-top:1.5em;"><?php esc_html_e('Witnessed notes on existing posts', 'cluster-one-kleinrock'); ?></h2>
@@ -196,10 +209,16 @@ function cluster_one_render_system_page(): void {
             <li><?php esc_html_e('“Edited by Admin at [time].” — Platon, only when SysOp edits someone else’s post (not shown for Wiki areas, where any edit by anyone is expected and normal).', 'cluster-one-kleinrock'); ?></li>
         </ul>
 
-        <h2 style="margin-top:1.5em;"><?php esc_html_e('Silent removal', 'cluster-one-kleinrock'); ?></h2>
-        <p class="description" style="max-width:760px;"><?php esc_html_e('No note at all is added — the one case worth naming precisely because it is silent, not because it announces itself.', 'cluster-one-kleinrock'); ?></p>
+        <?php /* 04.12.2026 (Neo), Boden 1.24.0: DIESER ABSCHNITT HIESS „Silent removal" UND SAGTE DAS GEGENTEIL DES CODES.
+           Alter Wortlaut: „No note at all is added — the one case worth naming precisely because it is silent, not
+           because it announces itself." und „... only the content is emptied. No “deleted by admin” label exists; the
+           emptiness itself is the only visible trace." Platon zeigt an der Stelle eines vom SysOp entfernten fremden
+           Beitrags „This post was deleted by Admin at %s." (platon.php, Feld deleted_by_admin). Wann der Vermerk
+           dazukam, habe ich nicht nachgemessen; der Text hier ist ihm nicht gefolgt. */ ?>
+        <h2 style="margin-top:1.5em;"><?php esc_html_e('Removal by the SysOp', 'cluster-one-kleinrock'); ?></h2>
+        <p class="description" style="max-width:760px;"><?php esc_html_e('The one intervention that takes content away. It is not silent: the place of the post keeps a note.', 'cluster-one-kleinrock'); ?></p>
         <ul style="max-width:700px;">
-            <li><?php esc_html_e('When SysOp removes someone else’s Platon post, the author and timestamp stay exactly as they were — only the content is emptied. No “deleted by admin” label exists; the emptiness itself is the only visible trace.', 'cluster-one-kleinrock'); ?></li>
+            <li><?php esc_html_e('When SysOp removes someone else’s Platon post, author and timestamp stay as they were and the content is emptied; in its place stands “This post was deleted by Admin at [time].” A post removed by its own author is gone without a note.', 'cluster-one-kleinrock'); ?></li>
         </ul>
     
 <?php if (cluster_one_is_sysop()) : // v0.1.9: eigene Feynman-Kapitel — Steuerung hier, Wissen in Feynman ?>

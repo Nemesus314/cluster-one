@@ -4,7 +4,7 @@ Tags: ai, api-key, connectors, multi-user, security
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.3
+Stable tag: 0.10.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,12 @@ create a separate key at the provider for this site only, and set a spending
 limit there.
 
 == Changelog ==
+
+= 0.10.5 =
+* Boden 1.25.0: the list of system lines on the System page names one more line, the one Bismarck writes since 0.3.10 when someone is taken off the list of a chat or thread. Text only; no behaviour of the Boden moved. Nothing else in this package. Includes 0.10.4, which was built on 4 December 2026 and not rolled out.
+
+= 0.10.4 =
+* The import now reads the version written inside the file, not only the first line. Two sentences on “My AIs” say what the node does: one AI per provider answers for you (the first), and the Model field is kept and exported but not used for calls. Boden 1.24.0: texts on the Chronik and System pages corrected where they said something the code does not do (look-ins are witnessed in the chat or thread, not in the Chronik; the diary witness is throttled to 30 minutes, not per session; a post removed by the SysOp does carry a note), two new Chronik words for renaming, and a dated addition in why.txt on the ban mechanism.
 
 = 0.10.3 =
 * Menu order: Pacioli now stands before Post Dolly under Cluster One (order number 60 -> 40; Post Dolly 0.4.9 takes 50). The roof entry still leads to Kleinrock. Nothing else.

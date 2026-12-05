@@ -4473,6 +4473,9 @@ function cluster_one_mail_icon_cell(array $peer): string {
    HEUTE ist es eine Anzeige, keine Sperre. Ob sie spaeter eine wird, ist eine
    eigene Entscheidung: Eine Grenze, die man nicht ueberschreiten kann, ist
    etwas anderes als eine Zahl, die einen zum Nachdenken bringt. */
+/* 04.12.2026 (Neo), Boden 1.24.0: DER SATZ „HEUTE ist es eine Anzeige, keine Sperre" GILT SEIT v0.7.4 NICHT MEHR.
+   Kleinrock weist den 151. Freund ab (kleinrock.php, „v0.7.4: DUNBAR IST JETZT AUCH EINE SPERRE"). Der Block
+   darueber bleibt stehen, wie er am Tag der Anzeige geschrieben wurde; diese Zeilen sagen nur, dass er Geschichte ist. */
 
 
 
@@ -4744,6 +4747,10 @@ function cluster_one_chronik_satz(string $typ): string {
         'circle_changed'           => __('Circle changed', 'cluster-one-bismarck'),
         'viewer_added'             => __('Viewer added', 'cluster-one-bismarck'),
         'viewer_removed'           => __('Viewer removed', 'cluster-one-bismarck'),
+        /* 04.12.2026 (Neo), Boden 1.24.0: Umbenennen hinterliess bis Bismarck 0.3.8 keine Zeile; seit 0.3.9
+           meldet es diese zwei Typen (Raum: bismarck.php, Thema: platon.php). */
+        'room_renamed'             => __('Chat renamed', 'cluster-one-bismarck'),
+        'thread_renamed'           => __('Thread renamed', 'cluster-one-bismarck'),
         'sysop_area_in'            => __('Moved into the SysOp area', 'cluster-one-bismarck'),
         'sysop_area_out'           => __('Moved out of the SysOp area', 'cluster-one-bismarck'),
         'sysop_peek'               => __('SysOp looked in — witnessed', 'cluster-one-bismarck'),
@@ -4812,8 +4819,12 @@ function cluster_one_render_chronik_page(): void {
         }
         ?>
         <h2 style="margin-top:1em;"><?php esc_html_e('Chronicle', 'cluster-one-bismarck'); ?></h2>
+        <?php /* 04.12.2026 (Neo), Boden 1.24.0: Der Satz nannte bis 1.23.0 „look-ins that were witnessed" als Inhalt
+           dieser Seite. Das stand nie hier: sysop_peek und diary_read werden mit Absicht fluechtig gemeldet
+           („die sichtbare Meldung ist der Zeuge"), die Chronik liest nur, was gespeichert ist. Alter Wortlaut:
+           „... containers that came into being or went away, look-ins that were witnessed. Content is never here ..." */ ?>
         <p style="max-width:760px;opacity:.85;">
-            <?php esc_html_e('What this node did to itself: doors that opened and closed, containers that came into being or went away, look-ins that were witnessed. Content is never here — only that something happened, when, and who did it. These entries outlive what they are about; a deletion leaves its own line behind.', 'cluster-one-bismarck'); ?>
+            <?php esc_html_e('What this node did to itself: doors that opened and closed, containers that came into being or went away, names that changed. Content is never here — only that something happened, when, and who did it. These entries outlive what they are about; a deletion leaves its own line behind. A look-in by the SysOp is not listed here: it is witnessed where it happens, as a line in the chat or thread itself.', 'cluster-one-bismarck'); ?>
         </p>
         <?php if (!$sysop) : ?>
             <p class="description" style="max-width:760px;">
