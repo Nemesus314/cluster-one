@@ -1559,24 +1559,89 @@ function cluster_one_projekt_namen(string $projekt): array {
     );
 }
 
-function cluster_one_projekt_name_vergeben(string $projekt): bool {
+/* 05.12.2026 (Neo), Bismarck 0.3.13: zwei Argumente mehr — die eigenen zwei Haelften eines Projekts zaehlen beim
+   UMBENENNEN nicht als Kollision (wie $except_id in cluster_one_room_name_exists darunter). Beim Anlegen bleiben
+   beide leer, die Pruefung ist dann die von v0.9.49. Bis 0.3.12 lautete der Kopf
+   cluster_one_projekt_name_vergeben(string $projekt) und die Schleifen liefen ohne Schluessel. */
+function cluster_one_projekt_name_vergeben(string $projekt, string $ausser_raum = '', string $ausser_thema = ''): bool {
     $n = cluster_one_projekt_namen($projekt);
     if ($n['chat'] === '') {
         return false;
     }
     $lc = function_exists('mb_strtolower') ? 'mb_strtolower' : 'strtolower';
     $gesucht = array($lc($n['chat']), $lc($n['thread']));
-    foreach (cluster_one_get_rooms() as $r) {
+    foreach (cluster_one_get_rooms() as $rid => $r) {
+        if ($ausser_raum !== '' && (string) $rid === $ausser_raum) {
+            continue;
+        }
         if (in_array($lc(trim((string) ($r['name'] ?? ''))), $gesucht, true)) {
             return true;
         }
     }
-    foreach (cluster_one_get_forum_threads() as $t) {
+    foreach (cluster_one_get_forum_threads() as $tid => $t) {
+        if ($ausser_thema !== '' && (string) $tid === $ausser_thema) {
+            continue;
+        }
         if (in_array($lc(trim((string) ($t['title'] ?? ''))), $gesucht, true)) {
             return true;
         }
     }
     return false;
+}
+
+/* ==========================================================================
+   05.12.2026 (Neo), Bismarck 0.3.13 — EIN PROJEKT, EIN NAME, AUCH NACH DEM ANLEGEN.
+
+   Nemesus am 05.12.2026, nachdem er fuer einen Test Chat und Thema einzeln umbenennen musste: „Sollten sich nicht
+   Aenderungen des Namens auf [Chat] und Thread gleichzeitig auswirken?" Auf meinen Vorschlag: „Ja, koppeln".
+
+   BIS 0.3.12: beim Anlegen entstanden aus EINEM Projektnamen „Name-Chat" und „Name-Thread" (v0.9.49). Danach hatte
+   jede Haelfte ihr eigenes Namensfeld (Raumname seit jeher, Themenname seit v0.6.6), und die beiden wussten nichts
+   voneinander: ein Projekt konnte zwei Namen tragen.
+
+   JETZT: bildet ein Chat mit einem Thema ein Paar, gibt es EIN Feld „Project name" auf der gemeinsamen
+   Konfigurationsseite. Es benennt beide Haelften nach dem Muster des Anlegens um; jede bekommt ihre Zeile und ihren
+   Eintrag in der Chronik (dieselben Stellen wie beim Einzelweg: cluster_one_room_umbenennen_do und
+   cluster_one_thread_umbenennen_do). Die Einzelwege nehmen ein Paar nicht mehr an — im Speicherweg, nicht nur auf
+   der Seite. Ohne Paar bleibt alles, wie es war.
+
+   FOLGEN, benannt:
+     - Ein altes Paar mit freien Namen („Chat-01" / „Projekt 01 von Knoten-DEV") behaelt sie, bis jemand den
+       Projektnamen speichert; dann traegt es das Muster. Das Feld zeigt den Namen des Chats ohne „-Chat", darunter
+       stehen die zwei heutigen Namen.
+     - Wer die Kopplung loest (Verknuepftes Thema: keines), hat wieder zwei Einzelfelder.
+     - Das Vorzimmer bleibt verriegelt wie seit 0.3.8/0.3.9.
+   Feld und Platz: meine Entscheidung, Nemesus kann sie kippen. Zeuge: zeuge-projektname.php.
+   ========================================================================== */
+/** Das Thema, mit dem dieser Raum ein Paar bildet — oder ''. Nur, wenn es das Thema gibt. */
+function cluster_one_paar_thema(array $room): string {
+    $tid = (string) ($room['linked_thread'] ?? '');
+    if ($tid === '') {
+        return '';
+    }
+    $threads = cluster_one_get_forum_threads();
+    return isset($threads[$tid]) ? $tid : '';
+}
+
+/** Der Raum, mit dem dieses Thema ein Paar bildet — oder ''. Nur, wenn es den Raum gibt. */
+function cluster_one_paar_raum(array $thread): string {
+    $rid = (string) ($thread['linked_room'] ?? '');
+    if ($rid === '') {
+        return '';
+    }
+    $rooms = cluster_one_get_rooms();
+    return isset($rooms[$rid]) ? $rid : '';
+}
+
+/** Der Projektname, wie er heute im Feld steht: der Name des Chats ohne das angehaengte „-Chat". */
+function cluster_one_projekt_name_heute(array $room): string {
+    $name = trim((string) ($room['name'] ?? ''));
+    $ende = (string) cluster_one_projekt_namen('x')['chat'];
+    $ende = substr($ende, 1);   // „-Chat", in der Sprache des Knotens — dieselbe Quelle wie beim Anlegen
+    if (strlen($name) > strlen($ende) && substr($name, -strlen($ende)) === $ende) {
+        return substr($name, 0, -strlen($ende));
+    }
+    return $name;
 }
 
 function cluster_one_room_name_exists(string $name, string $except_id = ''): bool {
@@ -1907,6 +1972,80 @@ function cluster_one_room_create_do(string $name, array $ueber = array()): strin
     return (string) $id;
 }
 
+/** 0.3.13: Das Umbenennen eines Raums als Funktion statt als Handler-Rumpf — der Projektname ruft dieselbe Stelle
+   (eine Wahrheit, ein Schreiber; dieselbe Form wie cluster_one_room_delete_do). Rechte, Eindeutigkeit, Vorzimmer und
+   Paar prueft der Aufrufer. Der Rumpf ist der des Handlers darunter, wie er seit 0.3.9 lautete. Gibt true zurueck,
+   wenn sich der Name geaendert hat. */
+function cluster_one_room_umbenennen_do(string $id, string $name): bool {
+    $rooms = cluster_one_get_rooms();
+    if (!isset($rooms[$id])) {
+        return false;
+    }
+    $c1_alt = (string) ($rooms[$id]['name'] ?? '');
+    $rooms[$id]['name'] = $name; // nur das Label; ID unverändert
+    cluster_one_save_rooms($rooms);
+    if ($c1_alt === $name) {
+        return false;
+    }
+    $c1_msgs   = cluster_one_get_room_messages($id);
+    $c1_msgs[] = cluster_one_system_message(sprintf(
+        /* translators: 1: who renamed, 2: old name, 3: new name */
+        __('%1$s renamed this chat: “%2$s” is now “%3$s”.', 'cluster-one-bismarck'),
+        cluster_one_actor_label(cluster_one_actor_id_human()), $c1_alt, $name
+    ));
+    cluster_one_save_room_messages($id, $c1_msgs);
+    cluster_one_event_emit(array(
+        'type'           => 'room_renamed',
+        'container_type' => 'room',
+        'container_id'   => $id,
+        'actor_id'       => cluster_one_actor_id_human(),
+        'visibility'     => cluster_one_event_visibility($rooms[$id]),
+    ), true);
+    return true;
+}
+
+/* --- 0.3.13: Projekt umbenennen — beide Haelften eines Paars in einem Zug. Siehe den Block „EIN PROJEKT, EIN NAME"
+   bei cluster_one_projekt_namen(). Nichts wird halb umbenannt: geprueft wird alles, bevor die erste Haelfte ihren
+   Namen bekommt. --- */
+add_action('admin_post_cluster_one_projekt_rename', function () {
+    if (!cluster_one_can_access() || !cluster_one_is_sysop()) {
+        wp_die('-1', 403);
+    }
+    check_admin_referer('cluster_one_projekt_rename');
+
+    $id      = isset($_POST['room'])    ? sanitize_text_field(wp_unslash($_POST['room'])) : '';
+    $projekt = isset($_POST['projekt']) ? trim(sanitize_text_field(wp_unslash($_POST['projekt']))) : '';
+    $rooms   = cluster_one_get_rooms();
+    $dest    = admin_url('admin.php?page=cluster_one_room&room=' . rawurlencode($id) . '&view=config');
+
+    if ($id === '' || !isset($rooms[$id]) || $projekt === '') {
+        wp_safe_redirect($dest . '&rename_err=invalid');
+        exit;
+    }
+    if (cluster_one_room_is_antechamber($rooms[$id])) {
+        wp_die('-1', 403);   // derselbe Riegel wie am Raumnamen (0.3.9)
+    }
+    $tid = cluster_one_paar_thema($rooms[$id]);
+    if ($tid === '') {
+        wp_safe_redirect($dest . '&rename_err=invalid');   // kein Paar: die Seite bietet dieses Formular dann nicht an
+        exit;
+    }
+    $c1_th = cluster_one_get_forum_threads();
+    if (cluster_one_thread_is_foreign($c1_th[$tid])) {
+        wp_die('-1', 403);   // Fremd-Labels sind schreibgeschuetzt (v0.3.0), auch auf diesem Weg
+    }
+    if (cluster_one_projekt_name_vergeben($projekt, $id, $tid)) {
+        wp_safe_redirect($dest . '&rename_err=projekt_dup');
+        exit;
+    }
+    $c1_n = cluster_one_projekt_namen($projekt);
+    $c1_a = cluster_one_room_umbenennen_do($id, (string) $c1_n['chat']);
+    $c1_b = cluster_one_thread_umbenennen_do($tid, (string) $c1_n['thread']);
+    /* „Umbenannt" meldet die Seite nur, wenn sich etwas geaendert hat — derselbe Name noch einmal ist kein Ereignis. */
+    wp_safe_redirect($dest . (($c1_a || $c1_b) ? '&renamed=projekt' : ''));
+    exit;
+});
+
 /* --- Raum umbenennen (nur das Label; die interne ID bleibt, also bleiben
    Chat und Konfiguration unberührt). Eindeutigkeit pro Knoten. --- */
 add_action('admin_post_cluster_one_room_rename', function () {
@@ -1940,25 +2079,15 @@ add_action('admin_post_cluster_one_room_rename', function () {
     if (cluster_one_room_is_antechamber($rooms[$id])) {
         wp_die('-1', 403);
     }
-    $c1_alt = (string) ($rooms[$id]['name'] ?? '');
-    $rooms[$id]['name'] = $name; // nur das Label; ID unverändert
-    cluster_one_save_rooms($rooms);
-    if ($c1_alt !== $name) {
-        $c1_msgs   = cluster_one_get_room_messages($id);
-        $c1_msgs[] = cluster_one_system_message(sprintf(
-            /* translators: 1: who renamed, 2: old name, 3: new name */
-            __('%1$s renamed this chat: “%2$s” is now “%3$s”.', 'cluster-one-bismarck'),
-            cluster_one_actor_label(cluster_one_actor_id_human()), $c1_alt, $name
-        ));
-        cluster_one_save_room_messages($id, $c1_msgs);
-        cluster_one_event_emit(array(
-            'type'           => 'room_renamed',
-            'container_type' => 'room',
-            'container_id'   => $id,
-            'actor_id'       => cluster_one_actor_id_human(),
-            'visibility'     => cluster_one_event_visibility($rooms[$id]),
-        ), true);
+    /* 0.3.13: EIN PAAR WIRD UEBER DEN PROJEKTNAMEN UMBENANNT, nicht hier. Die Seite bietet dieses Formular am Paar
+       nicht mehr an; der Speicherweg fragte nicht danach, und der Nonce haengt an keinem Raum (derselbe Gedanke wie
+       beim Vorzimmer eine Zeile hoeher). */
+    if (cluster_one_paar_thema($rooms[$id]) !== '') {
+        wp_die('-1', 403);
     }
+    /* 0.3.13: Name, Zeile im Chat und Eintrag in der Chronik schreibt jetzt cluster_one_room_umbenennen_do() — der
+       Rumpf, der hier seit 0.3.9 stand, ist dorthin gezogen, Zeichen fuer Zeichen. */
+    cluster_one_room_umbenennen_do($id, $name);
     wp_safe_redirect($dest . '&renamed=1');
     exit;
 });

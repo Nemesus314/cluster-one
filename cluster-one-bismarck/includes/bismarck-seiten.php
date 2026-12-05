@@ -524,14 +524,21 @@ function cluster_one_room_seite_config(array $room, string $id): void { ?>
                     <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Configuration saved.', 'cluster-one-bismarck'); ?></p></div>
 <?php endif; ?>
 <?php if (isset($_GET['renamed'])) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Lesen eines Schalters aus der Adresse beim Zeichnen (Hinweis, Reiter, Kennung), kein Schreibweg; die Schreibwege pruefen ihren Nonce im admin_post-Handler ?>
-                    <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Room renamed.', 'cluster-one-bismarck'); ?></p></div>
+<?php /* 0.3.13: renamed=projekt kommt vom Projektnamen. Bis 0.3.12 stand hier nur „Room renamed." */
+                    $c1_ren = sanitize_key(wp_unslash($_GET['renamed'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Lesen eines Schalters aus der Adresse beim Zeichnen (Hinweis, Reiter, Kennung), kein Schreibweg; die Schreibwege pruefen ihren Nonce im admin_post-Handler ?>
+                    <div class="notice notice-success is-dismissible"><p><?php echo esc_html($c1_ren === 'projekt'
+                        ? __('Project renamed — chat and thread carry the new name.', 'cluster-one-bismarck')
+                        : __('Room renamed.', 'cluster-one-bismarck')); ?></p></div>
 <?php endif; ?>
                 <?php if (isset($_GET['rename_err'])) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Lesen eines Schalters aus der Adresse beim Zeichnen (Hinweis, Reiter, Kennung), kein Schreibweg; die Schreibwege pruefen ihren Nonce im admin_post-Handler
                     $re = sanitize_text_field(wp_unslash($_GET['rename_err'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Lesen eines Schalters aus der Adresse beim Zeichnen (Hinweis, Reiter, Kennung), kein Schreibweg; die Schreibwege pruefen ihren Nonce im admin_post-Handler ?>
                     <div class="notice notice-error is-dismissible"><p><?php
-                        echo esc_html($re === 'dup'
+                        /* 0.3.13: projekt_dup kommt vom Projektnamen; die zwei Faelle darunter sind die von bisher. */
+                        echo esc_html($re === 'projekt_dup'
+                            ? __('A chat or thread with one of these two names already exists on this node. The name must be free in both — capitalisation does not count.', 'cluster-one-bismarck')
+                            : ($re === 'dup'
                             ? __('A room with that name already exists on this node. Names must be unique.', 'cluster-one-bismarck')
-                            : __('Please enter a name.', 'cluster-one-bismarck')); ?></p></div>
+                            : __('Please enter a name.', 'cluster-one-bismarck'))); ?></p></div>
 <?php endif; ?>
 
 <?php cluster_one_room_seite_config_umbenennen($room, $id); ?>                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="max-width:780px;">
@@ -549,7 +556,32 @@ function cluster_one_room_seite_config(array $room, string $id): void { ?>
 
             <?php }
 
-function cluster_one_room_seite_config_umbenennen($room, $id): void { ?>                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="max-width:780px;margin-bottom:1.6em;">
+function cluster_one_room_seite_config_umbenennen($room, $id): void {
+    /* 05.12.2026 (Neo), Bismarck 0.3.13 — AM PAAR STEHT DER PROJEKTNAME. Nemesus: „Sollten sich nicht Aenderungen des
+       Namens auf [Chat] und Thread gleichzeitig auswirken?" — „Ja, koppeln". Bildet dieser Chat mit einem Thema ein
+       Paar, steht hier EIN Feld fuer beide; das Formular „Room name" darunter bleibt fuer Raeume ohne Thema, Zeichen
+       fuer Zeichen wie bisher. Dass das Feld an dieser Stelle steht und „Project name" heisst wie beim Anlegen:
+       meine Entscheidung. */
+    $c1_ptid = cluster_one_paar_thema((array) $room);
+    if ($c1_ptid !== '') {
+        $c1_pth = cluster_one_get_forum_threads(); ?>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="max-width:780px;margin-bottom:1.6em;">
+                    <?php wp_nonce_field('cluster_one_projekt_rename'); ?>
+                    <input type="hidden" name="action" value="cluster_one_projekt_rename">
+                    <input type="hidden" name="room" value="<?php echo esc_attr($id); ?>">
+                    <h3 style="margin-top:.5em;"><?php esc_html_e('Project name', 'cluster-one-bismarck'); ?></h3>
+                    <input type="text" name="projekt" class="regular-text" value="<?php echo esc_attr(cluster_one_projekt_name_heute((array) $room)); ?>">
+                    <?php submit_button(__('Rename', 'cluster-one-bismarck'), 'secondary', 'submit', false); ?>
+                    <p class="description" style="max-width:620px;"><?php esc_html_e('One name for both halves. “Crochet” becomes the chat “Crochet-Chat” and the thread “Crochet-Thread”. Must be free in both — capitalisation does not count.', 'cluster-one-bismarck'); ?></p>
+                    <p class="description" style="max-width:620px;"><?php
+                        /* translators: 1: current name of the chat, 2: current title of the thread */
+                        echo esc_html(sprintf(__('Today: chat “%1$s”, thread “%2$s”.', 'cluster-one-bismarck'), (string) ($room['name'] ?? ''), (string) ($c1_pth[$c1_ptid]['title'] ?? ''))); ?></p>
+                </form>
+
+<?php
+        return;
+    }
+    ?>                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="max-width:780px;margin-bottom:1.6em;">
                     <?php wp_nonce_field('cluster_one_room_rename'); ?>
                     <input type="hidden" name="action" value="cluster_one_room_rename">
                     <input type="hidden" name="room" value="<?php echo esc_attr($id); ?>">
@@ -1434,15 +1466,12 @@ function cluster_one_paar_seite_thema(array $room, string $id): void {
     }
     $t = $threads[$tid];
     ?>
-                    <h3 style="margin-top:2em;"><?php esc_html_e('Thread name', 'cluster-one-bismarck'); ?></h3>
-                    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                        <?php wp_nonce_field('cluster_one_forum_thread_config_save'); ?>
-                        <input type="hidden" name="action" value="cluster_one_forum_thread_config_save">
-                        <input type="hidden" name="thread" value="<?php echo esc_attr($tid); ?>">
-                        <p><input type="text" name="title" class="regular-text" value="<?php echo esc_attr((string) ($t['title'] ?? '')); ?>"></p>
-                        <p class="description" style="max-width:680px;"><?php esc_html_e('Only the label changes — the thread keeps its identity; posts, links and area stay.', 'cluster-one-bismarck'); ?></p>
-                        <?php submit_button(__('Save', 'cluster-one-bismarck'), 'secondary', 'submit', false); ?>
-                    </form>
+<?php /* 05.12.2026 (Neo), Bismarck 0.3.13: HIER STAND EIN EIGENES FORMULAR „Thread name" (seit v0.9.29): Ueberschrift,
+   Feld „title", Knopf „Save", Aktion cluster_one_forum_thread_config_save, darunter der Satz „Only the label changes —
+   the thread keeps its identity; posts, links and area stay." In 0.3.12 bekam es noch die richtige Marke
+   (cluster_one_thread_config statt cluster_one_forum_thread_config_save). Es ist fort, weil der Name eines Paars jetzt
+   oben unter „Project name" fuer beide Haelften geaendert wird (Nemesus: „Ja, koppeln"); ein zweites Feld fuer die
+   eine Haelfte waere eine zweite Wahrheit. */ ?>
 <?php
     /* Wo die Rolle die Sichtbarkeit eingefroren hat, steht sie hier — sonst
        gilt die Gaesteliste des Raums (0.9.28). */

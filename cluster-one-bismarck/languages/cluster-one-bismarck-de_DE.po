@@ -6054,3 +6054,28 @@ msgstr "Was dort geschrieben wurde, bleibt bei denen, die jetzt auf der Liste st
 #: includes/kranz.php
 msgid "“[name] took [names] off the list of this chat.” — Bismarck chats and Platon threads with a named list, whenever someone is taken off it (since Bismarck 0.3.10). The person taken off reads what happened in place of “not found”, and for 30 days a notice under “Projects”."
 msgstr "„[Name] hat [Namen] von der Liste dieses Chats genommen.“ — Bismarck-Chats und Platon-Themen mit benannter Liste, wann immer jemand von ihr genommen wird (seit Bismarck 0.3.10). Wer heruntergenommen wurde, liest an der Stelle von „nicht gefunden“, was geschehen ist, und 30 Tage lang einen Hinweis unter „Projekte“."
+
+# --- 05.12.2026 (Neo), Bereich ---
+
+#: includes/platon.php
+msgid "A diary stays in the area it was created in — it is not moved here."
+msgstr "Ein Tagebuch bleibt in dem Bereich, in dem es angelegt wurde — es wird hier nicht verschoben."
+
+# --- 05.12.2026 (Neo), Projektname ---
+
+#: includes/bismarck-seiten.php
+msgid "Project renamed — chat and thread carry the new name."
+msgstr "Projekt umbenannt — Chat und Thread tragen den neuen Namen."
+
+#: includes/bismarck-seiten.php
+msgid "A chat or thread with one of these two names already exists on this node. The name must be free in both — capitalisation does not count."
+msgstr "Einen Chat oder Thread mit einem dieser zwei Namen gibt es auf diesem Knoten schon. Der Name muss in beiden frei sein — Groß- und Kleinschreibung zählt nicht."
+
+#: includes/bismarck-seiten.php
+#, php-format
+msgid "Today: chat “%1$s”, thread “%2$s”."
+msgstr "Heute: Chat „%1$s“, Thread „%2$s“."
+
+#: includes/platon.php
+msgid "This thread is one half of a project. Its name changes together with the chat: under “Project name” on the configuration of the chat."
+msgstr "Dieser Thread ist die eine Hälfte eines Projekts. Sein Name ändert sich zusammen mit dem Chat: unter „Projektname“ in der Konfiguration des Chats."

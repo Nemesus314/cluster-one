@@ -1192,6 +1192,11 @@ function cluster_one_render_forum_threads(): void {
         $c1_ferr = sanitize_key(wp_unslash($_GET['forum_err'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Lesen eines Schalters aus der Adresse beim Zeichnen (Hinweis, Reiter, Kennung), kein Schreibweg; die Schreibwege pruefen ihren Nonce im admin_post-Handler
         if ($c1_ferr === 'invalid') {
             echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('Please enter a title — and, for a normal thread or a preamble, the text as well.', 'cluster-one-bismarck') . '</p></div>';
+        } elseif ($c1_ferr === 'dup') {
+            /* 05.12.2026 (Neo), Bismarck 0.3.13: seit v0.9.49 schickt das Anlegen bei vergebenem Projektnamen
+               forum_err=dup hierher — eine Meldung dazu stand hier nie, die Eingabe verschwand ohne ein Wort.
+               Gefunden, als ich fuer das Umbenennen denselben Satz brauchte. */
+            echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('A chat or thread with one of these two names already exists on this node. The name must be free in both — capitalisation does not count.', 'cluster-one-bismarck') . '</p></div>';
         } elseif ($c1_ferr === 'diary_needs_ai') { // v0.0.70
             echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('An AI diary needs at least one AI identity ticked under “Visible to”.', 'cluster-one-bismarck') . '</p></div>';
         }
@@ -2319,6 +2324,39 @@ add_action('admin_post_cluster_one_forum_thread_create', function () {
     exit;
 });
 
+/** 0.3.13: Das Umbenennen eines Themas als Funktion statt als Stueck des Handlers darunter — der Projektname
+   (bismarck.php, admin_post_cluster_one_projekt_rename) ruft dieselbe Stelle. Rechte und Paar prueft der Aufrufer.
+   Titel, Zeile im Thema und Eintrag in der Chronik standen bis 0.3.12 an zwei Stellen des Handlers (das Setzen oben,
+   Zeile und Eintrag unten, seit 0.3.9); die Klasse im Eintrag ist die Sichtbarkeit, die das Thema in diesem Moment
+   traegt. Ein leerer Titel wird nicht uebernommen. Gibt true zurueck, wenn sich der Titel geaendert hat. */
+function cluster_one_thread_umbenennen_do(string $tid, string $titel): bool {
+    $threads = cluster_one_get_forum_threads();
+    if ($titel === '' || !isset($threads[$tid])) {
+        return false;
+    }
+    $c1_alt = (string) ($threads[$tid]['title'] ?? '');
+    if ($c1_alt === $titel) {
+        return false;
+    }
+    $threads[$tid]['title'] = $titel;
+    cluster_one_save_forum_threads($threads);
+    $c1_posts   = cluster_one_get_forum_posts($tid);
+    $c1_posts[] = cluster_one_system_message(sprintf(
+        /* translators: 1: who renamed, 2: old title, 3: new title */
+        __('%1$s renamed this thread: “%2$s” is now “%3$s”.', 'cluster-one-bismarck'),
+        cluster_one_actor_label(cluster_one_actor_id_human()), $c1_alt, $titel
+    ));
+    cluster_one_save_forum_posts($tid, $c1_posts);
+    cluster_one_event_emit(array(
+        'type'           => 'thread_renamed',
+        'container_type' => 'thread',
+        'container_id'   => $tid,
+        'actor_id'       => cluster_one_actor_id_human(),
+        'visibility'     => (string) ($threads[$tid]['group_visibility'] ?? 'all'),
+    ), true);
+    return true;
+}
+
 /** Thread-Konfiguration speichern (v0.0.66): Bereich + Sichtbarkeit,
    SysOp-exklusiv (serverseitiger Zwilling des Schraubenschlüssels).
    Sichtbarkeits-Änderungen sind Türereignisse — bezeugt über den
@@ -2349,15 +2387,39 @@ add_action('admin_post_cluster_one_forum_thread_config_save', function () {
            uebernommen; ein namenloses Thema waere in jeder Liste ein Loch. */
         $c1_titel = isset($_POST['title']) ? trim(sanitize_text_field(wp_unslash($_POST['title']))) : '';
         $c1_titel_alt = (string) ($threads[$tid]['title'] ?? ''); // 0.3.9: fuer die Zeile weiter unten
-        if ($c1_titel !== '') {
-            $threads[$tid]['title'] = $c1_titel;
+        /* 05.12.2026 (Neo), Bismarck 0.3.13 — ZWEI DINGE.
+           1  Der Titel wird nicht mehr hier gesetzt. Bis 0.3.12 stand an dieser Stelle:
+                  if ($c1_titel !== '') { $threads[$tid]['title'] = $c1_titel; }
+              Er wird ganz unten uebernommen, von cluster_one_thread_umbenennen_do(), NACH dem letzten Speichern
+              dieses Handlers (das zweite Speichern weiter unten schreibt $threads noch einmal und haette ihn sonst
+              ueberschrieben).
+           2  EIN GEPAARTES THEMA WIRD UEBER DEN PROJEKTNAMEN UMBENANNT (bismarck.php). Die Seite zeichnet dort kein
+              Titelfeld mehr; kommt trotzdem eines, gilt es nicht. Bereich, Sichtbarkeit und Kopplung dieses
+              Formulars bleiben, wie sie sind. */
+        if (cluster_one_paar_raum($threads[$tid]) !== '') {
+            $c1_titel = '';
         }
         // Bereich: '' (Ohne Bereich) oder ein Eintrag der Struktur-Liste.
         // Ein gespeicherter Alt-Bereich, der nicht mehr in der Liste steht,
         // darf UNVERÄNDERT bleiben (das Auswahlfeld bietet ihn markiert an) —
         // nur NEUE Fremdwerte werden abgewiesen.
-        $area = isset($_POST['area']) ? trim(sanitize_text_field(wp_unslash($_POST['area']))) : '';
+        /* 05.12.2026 (Neo), Bismarck 0.3.12: KOMMT KEIN BEREICHSFELD, BLEIBT DER BEREICH STEHEN.
+
+           Bis 0.3.11 stand hier, eine Zeile hoeher als $old_area:
+               $area = isset($_POST['area']) ? trim(sanitize_text_field(wp_unslash($_POST['area']))) : '';
+           Ein Formular ohne Feld „area" hiess damit „ohne Bereich". Zwei Formulare schickten keines: „Thread name"
+           auf der gemeinsamen Konfigurationsseite (bismarck-seiten.php, cluster_one_paar_seite_thema) und die
+           Themen-Konfiguration selbst, deren Auswahlfeld fehlte (siehe dort). Wer ein Thema umbenannte, warf das
+           Projekt aus seinem Bereich; der gepaarte Chat zog mit (cluster_one_area_follow_partner). Lag das Paar im
+           SysOp-Bereich, ging dabei dessen Tuer auf: bezeugt, aber von niemandem gewollt.
+
+           Nemesus' Fund auf der Dev, 05.12.2026: „Ich sehe auf der DEV einen Raum, der nicht zugeordnet ist."
+
+           Dieselbe Regel wie seit dem 18.10.2026 fuer die Sichtbarkeit weiter unten: kein Feld, kein Wechsel.
+           „Ohne Bereich" bleibt waehlbar; das Auswahlfeld schickt dann den leeren Wert. Im ersten GitHub-Stand
+           (13.11.2026, 0.3.7) stand es schon so; seit wann, ist nicht gemessen. Zeuge: zeuge-bereich.php. */
         $old_area = (string) ($threads[$tid]['area'] ?? '');
+        $area = isset($_POST['area']) ? trim(sanitize_text_field(wp_unslash($_POST['area']))) : $old_area;
         /* v0.9.35: Ein Tagebuch bleibt, wo es ist — weder Mensch noch KI
            reisen mit ihrem Tagebuch (Christian, 19.08.2026). Bis hierher
            liess es sich hier herausschieben, und die Schreibberechtigung
@@ -2441,22 +2503,8 @@ add_action('admin_post_cluster_one_forum_thread_config_save', function () {
         /* 04.12.2026 (Neo), Bismarck 0.3.9: EIN NAME WECHSELT NICHT STILL. Seit v0.6.6 laesst sich ein Thema hier
            umbenennen; eine Spur gab es nicht. Jetzt eine Zeile im Thema und ein Eintrag in der Chronik, und nur wenn
            sich der Titel wirklich aendert. Die Klasse im Eintrag ist die neue ($gv), wie beim Tuerereignis darueber. */
-        if ($c1_titel !== '' && $c1_titel !== $c1_titel_alt) {
-            $c1_posts   = cluster_one_get_forum_posts($tid);
-            $c1_posts[] = cluster_one_system_message(sprintf(
-                /* translators: 1: who renamed, 2: old title, 3: new title */
-                __('%1$s renamed this thread: “%2$s” is now “%3$s”.', 'cluster-one-bismarck'),
-                cluster_one_actor_label(cluster_one_actor_id_human()), $c1_titel_alt, $c1_titel
-            ));
-            cluster_one_save_forum_posts($tid, $c1_posts);
-            cluster_one_event_emit(array(
-                'type'           => 'thread_renamed',
-                'container_type' => 'thread',
-                'container_id'   => $tid,
-                'actor_id'       => cluster_one_actor_id_human(),
-                'visibility'     => $gv,
-            ), true);
-        }
+        /* 0.3.13: Zeile und Eintrag sind mit dem Titel nach cluster_one_thread_umbenennen_do() gezogen; gerufen wird
+           sie unter dem zweiten Speichern. */
     }
     if ($tid !== '' && isset($threads[$tid])) {
 
@@ -2471,6 +2519,10 @@ add_action('admin_post_cluster_one_forum_thread_config_save', function () {
     /* v0.9.26: Die Kreis-Tiefe ist entfallen — siehe
        cluster_one_container_can_act(). Wer im Kreis ist, schreibt. */
         cluster_one_save_forum_threads($threads);
+    }
+    /* 0.3.13: jetzt der Titel — nach dem letzten Speichern dieses Handlers (siehe oben). */
+    if (isset($c1_titel) && $c1_titel !== '') {
+        cluster_one_thread_umbenennen_do($tid, $c1_titel);
     }
 
     // v0.0.75 (Punkt 6): Raum↔Thema-Kante auch von der Thread-Seite —
@@ -2800,8 +2852,15 @@ if ($c1_thread_view === 'config' && $c1_paar_room !== '' && !headers_sent()) {
    Chat-Konfiguration. Er stand hier nie, obwohl der Chat ihn seit jeher hat:
    dieselbe Sache, zwei Organe, eines davon ohne Feld. */ ?>
                     <h3 style="margin-top:0;"><?php esc_html_e('Thread name', 'cluster-one-bismarck'); ?></h3>
+<?php /* 05.12.2026 (Neo), Bismarck 0.3.13: am gepaarten Thema ein Satz statt des Feldes — sein Name aendert sich mit
+   dem Projekt (Nemesus: „Ja, koppeln"). Bis 0.3.12 standen die zwei Zeilen des else-Zweigs hier unbedingt. */ ?>
+<?php if (cluster_one_paar_raum($thread) !== '') : ?>
+                    <p><strong><?php echo esc_html((string) ($thread['title'] ?? '')); ?></strong></p>
+                    <p class="description" style="max-width:680px;margin-top:-.4em;"><?php esc_html_e('This thread is one half of a project. Its name changes together with the chat: under “Project name” on the configuration of the chat.', 'cluster-one-bismarck'); ?></p>
+<?php else : ?>
                     <p><input type="text" name="title" class="regular-text" style="width:26em;" value="<?php echo esc_attr((string) ($thread['title'] ?? '')); ?>"></p>
                     <p class="description" style="max-width:680px;margin-top:-.4em;"><?php esc_html_e('Only the label changes — the thread keeps its identity; posts, links and area stay as they are.', 'cluster-one-bismarck'); ?></p>
+<?php endif; ?>
                     <h3 style="margin-top:2em;"><?php esc_html_e('Area', 'cluster-one-bismarck'); ?></h3>
                     <?php /* v0.9.20: DER ERKLAERTEXT HATTE SEIN FELD VERLOREN.
 
@@ -2815,6 +2874,18 @@ if ($c1_thread_view === 'config' && $c1_paar_room !== '' && !headers_sent()) {
                        jetzt bei seinem Feld. EIN ERKLAERTEXT OHNE SEIN FELD
                        ERKLAERT NICHTS. */ ?>
                     <p class="description" style="max-width:680px;"><?php esc_html_e('Areas are managed under Bismarck → Structure. “No area” is a valid state. A linked pair moves together: change the area on one side and the other follows — the move is recorded on both.', 'cluster-one-bismarck'); ?></p>
+                    <?php /* 05.12.2026 (Neo), Bismarck 0.3.12: DAS FELD ZUM ERKLAERTEXT. Hier standen Ueberschrift und
+                       Erklaertext ohne Auswahlfeld — der Kommentar von v0.9.20 darueber sagt „der Text steht jetzt bei
+                       seinem Feld", das Feld war nicht da (im Stand vom 13.11.2026 schon nicht; seit wann, ist nicht
+                       gemessen). Ein Thema ohne gepaarten Chat liess sich damit nach der Anlage in keinen Bereich mehr
+                       legen, und jedes Speichern dieser Seite legte es „ohne Bereich" (siehe den Speicherweg).
+                       Am Tagebuch steht ein Satz statt des Feldes: es bleibt, wo es ist (v0.9.35,
+                       cluster_one_thread_may_change_area); ein Feld ohne Wirkung waere eine luegende Lampe. */ ?>
+                    <?php if (cluster_one_thread_is_diary($thread)) : ?>
+                        <p class="description" style="max-width:680px;"><?php esc_html_e('A diary stays in the area it was created in — it is not moved here.', 'cluster-one-bismarck'); ?></p>
+                    <?php else : ?>
+                        <?php cluster_one_render_area_select((string) ($thread['area'] ?? ''), 'area'); ?>
+                    <?php endif; ?>
                     <?php /* v0.9.28: EINE GAESTELISTE FUER DAS PAAR — Christians
                        Entscheidung: "Wer im Chat ist, ist auch im Thread."
                        Menschen halten sich in beiden auf, und ein Projekt hat

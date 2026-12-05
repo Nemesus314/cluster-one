@@ -4,7 +4,7 @@ Tags: rooms, forum, calendar, ai, federation
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.11
+Stable tag: 0.3.13
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,12 @@ the plugin itself.
 
 The version history lives in the header comments of the source files, next to the
 code it explains. The Chronik on the node records what happened on that node.
+
+= 0.3.13 =
+* One project, one name, also after it was created. Where a chat and a thread form a pair, the shared configuration page has one field “Project name”; it renames both halves (“Name-Chat”, “Name-Thread”), each gets its line and its chronicle entry. The two single name fields stay where there is no pair, and the single save paths no longer accept a pair. An older pair with free names keeps them until its project name is saved. Creating a project under a name that is taken now says so (it used to return without a word). Boden unchanged (1.25.0). Includes 0.3.12, which was built on 5 December 2026 and not rolled out.
+
+= 0.3.12 =
+* Renaming a thread no longer throws its project out of its area. Until 0.3.11, saving the thread configuration without an area field meant “no area”, and the paired chat followed; a project in the SysOp area left it that way. Now: no field, no move. The thread configuration shows the area selector again (heading and explanation were there, the field was not), and the “Thread name” form on the shared configuration page carries the token its handler checks. Boden unchanged (1.25.0).
 
 = 0.3.11 =
 * Boden 1.25.0: the list of system lines on the System page names one more line, the one Bismarck writes since 0.3.10 when someone is taken off the list of a chat or thread. Text only; no behaviour of the Boden moved. Nothing else in this package. Includes 0.3.10 (being taken off a list is now said), which was built on 5 December 2026 and not rolled out.
