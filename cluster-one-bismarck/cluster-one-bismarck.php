@@ -3,7 +3,7 @@
  * Plugin Name:       Cluster One — Bismarck
  * Plugin URI:        https://christianermisch.com/
  * Description:       Governed rooms, forum and calendar for a Cluster One node — the inner life of one node
- * Version:           0.3.13
+ * Version:           0.3.15
  * Requires at least: 7.0
  * Requires PHP:      7.4
  * Author:            Christian Ermisch (Nemesus)
@@ -129,7 +129,7 @@ defined('ABSPATH') || exit;
        Werkzeug, das TEXT liest, zwei verschiedene Dinge.
    Also die Form des Hauses und nicht meine. */
 if (!defined('CLUSTER_ONE_BISMARCK_VERSION')) {
-    define('CLUSTER_ONE_BISMARCK_VERSION', '0.3.13');
+    define('CLUSTER_ONE_BISMARCK_VERSION', '0.3.15');
 }
 
 /* Kasper zuerst. Er steht vollstaendig hinter einem function_exists-Riegel:

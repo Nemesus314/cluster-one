@@ -764,14 +764,27 @@ function cluster_one_room_seite_config_verbindungen($room): void {
 <?php endif; ?>
 <?php endif; ?>
                     <h3 style="margin-top:2em;"><?php esc_html_e('Linked forum thread', 'cluster-one-bismarck'); ?></h3>
-                    <p class="description" style="max-width:680px;"><?php esc_html_e('Optional, 1:1, kept in sync both ways — the linked thread will show it belongs to this room, and picking a thread that already belongs to another room takes it away from that one.', 'cluster-one-bismarck'); ?></p>
-                    <?php $all_threads_for_select = cluster_one_get_forum_threads(); ?>
+<?php /* 05.12.2026 (Neo), Bismarck 0.3.15 — EIN PAAR BLEIBT EIN PAAR (Nemesus: „Ja, sperren"). Bis 0.3.14 stand hier
+   unbedingt: der Satz „Optional, 1:1, kept in sync both ways — the linked thread will show it belongs to this room,
+   and picking a thread that already belongs to another room takes it away from that one." und darunter das
+   Auswahlfeld linked_thread mit „— none —" und JEDEM Thema des Knotens. Jetzt: am Paar ein Satz, der das Thema nennt;
+   ohne Partner das Feld, und es bietet nur Themen ohne Chat an (kein Fremd-Label: schreibgeschuetzt). Der
+   Speicherweg haelt dieselbe Regel (cluster_one_paar_koppeln). */
+   $all_threads_for_select = cluster_one_get_forum_threads();
+   $c1_paar_tid = cluster_one_paar_thema((array) $room); ?>
+<?php if ($c1_paar_tid !== '') : ?>
+                    <p class="description" style="max-width:680px;"><?php
+                        /* translators: %s: title of the thread this chat is paired with */
+                        echo esc_html(sprintf(__('This chat and the thread “%s” are one project. A pair stays together: it is not unlinked here and not handed to another.', 'cluster-one-bismarck'), (string) ($all_threads_for_select[$c1_paar_tid]['title'] ?? ''))); ?></p>
+<?php else : ?>
+                    <p class="description" style="max-width:680px;"><?php esc_html_e('This chat has no thread. You can pair it here with a thread that has no chat yet. Once paired, the two stay together.', 'cluster-one-bismarck'); ?></p>
                     <select name="linked_thread">
                         <option value="">— <?php esc_html_e('none', 'cluster-one-bismarck'); ?> —</option>
-<?php foreach ($all_threads_for_select as $ltid => $lt) : ?>
-                            <option value="<?php echo esc_attr((string) $ltid); ?>" <?php selected((string) ($room['linked_thread'] ?? ''), (string) $ltid); ?>><?php echo esc_html((string) ($lt['title'] ?? '')); ?></option>
+<?php foreach ($all_threads_for_select as $ltid => $lt) : if (cluster_one_paar_raum((array) $lt) !== '' || cluster_one_thread_is_foreign((array) $lt)) { continue; } ?>
+                            <option value="<?php echo esc_attr((string) $ltid); ?>"><?php echo esc_html((string) ($lt['title'] ?? '')); ?></option>
 <?php endforeach; ?>
                     </select>
+<?php endif; ?>
 
                     <h3 style="margin-top:2em;"><?php esc_html_e('Area', 'cluster-one-bismarck'); ?></h3>
                     <p class="description" style="max-width:680px;"><?php esc_html_e('Areas are managed under Bismarck → Structure. “No area” is a valid state. A linked pair moves together: change the area on one side and the other follows — the move is recorded on both.', 'cluster-one-bismarck'); ?></p>
@@ -1143,7 +1156,16 @@ if ($c1_pilot !== '') : ?>
    Konfiguration — Christians Punkt: Es ist ein Eingriff in einem Moment.
    Befristet, damit ein vergessenes Stummschalten kein Dauerzustand wird, und
    bezeugt wie jeder Eingriff des SysOps. */ ?>
-<?php if (cluster_one_is_sysop() && ($h['type'] ?? '') === 'wp' && (int) ($h['user_id'] ?? 0) !== cluster_one_main_admin_user_id()) :
+<?php /* 05.12.2026 (Neo), Bismarck 0.3.14 — DER KNOPF FOLGT DEM RECHT. Bis 0.3.13 begann die Bedingung darunter mit
+   cluster_one_is_sysop(): den Knopf sah nur der SysOp. Der Speicherweg (admin_post_cluster_one_mute_toggle) fragt aber
+   seit v0.9.37 cluster_one_fs_may_cut — „die Hausordnung reist mit dem Reaktor": wer gerade faehrt, darf beruhigen.
+   Das Recht war umgezogen, die Seite nicht; der Fahrer hatte einen Hebel ohne Griff, und die Zeile aus 0.3.9, die den
+   Fahrer nennt, konnte niemand ausloesen. Gefunden, als Nemesus genau das testen wollte; sein Wort: „Kno[p]f bauen."
+   Jetzt steht hier dieselbe Frage wie im Speicherweg.
+   NICHT neben dem SysOp (der letzte Teil der Bedingung bleibt): der Boden schaltet ihn nie stumm
+   (cluster_one_is_muted) — ein Knopf dort waere eine luegende Lampe. Und nicht neben sich selbst: die Schleife
+   ueberspringt den, der die Seite liest ($shown_wp_ids). */ ?>
+<?php if (cluster_one_fs_may_cut($room, cluster_one_actor_id_human()) && ($h['type'] ?? '') === 'wp' && (int) ($h['user_id'] ?? 0) !== cluster_one_main_admin_user_id()) :
     $c1_ma = 'wp:' . (int) ($h['user_id'] ?? 0);
     $c1_mstumm = cluster_one_is_muted($room, $c1_ma); ?>
                                     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;margin:0;">

@@ -1633,6 +1633,51 @@ function cluster_one_paar_raum(array $thread): string {
     return isset($rooms[$rid]) ? $rid : '';
 }
 
+/* ==========================================================================
+   05.12.2026 (Neo), Bismarck 0.3.15 — EIN PAAR BLEIBT EIN PAAR.
+
+   Nemesus am 05.12.2026: „Haben wir nicht absichtlich dafuer gesorgt, dass es Chats und Threads immer zusammen gibt?"
+   — „Die falsche Kopp[l]ung ergibt sich doch gar nicht mehr. Genau das haben wir ja verhindert, weil eine Kopp[l]ung
+   automatisch erfolgt, wenn man Thread oder Chat erstellt." Auf meine Frage, ob Loesen und Umhaengen bestehender
+   Paare gesperrt werden soll: „Ja, sperren".
+
+   BIS 0.3.14: seit v0.9.49 entsteht ein Projekt nur als Paar. Trotzdem standen auf beiden Konfigurationsseiten die
+   Auswahlfelder von v0.0.57/v0.0.75 („Optional, 1:1, kept in sync both ways"): jedes Thema fuer jeden Chat und
+   umgekehrt, mit „— none —" obenan. Sie waren der einzige Weg, auf dem ein Paar auseinanderfallen oder einem
+   anderen sein Gegenstueck weggenommen werden konnte. Und das Hauptformular des Chats las ein FEHLENDES Feld als
+   „keines" — jede Anfrage ohne dieses Feld haette das Paar geloest.
+
+   JETZT: gekoppelt wird nur, wo beide Seiten ohne Partner sind — hier, an der einen Stelle, die beide Speicherwege
+   rufen. Geloest und umgehaengt wird auf diesen Wegen nicht mehr. Die Kante selbst schreibt weiter
+   cluster_one_set_room_thread_link() im Boden (mit Tuerereignis, Gaesteliste, Tagebuch-Erbe); sie ist unberuehrt und
+   wird wie bisher gerufen, wo ein Paar entsteht (Anlegen, Vorzimmer) oder mit einer Haelfte endet (Loeschen).
+
+   WAS BLEIBT, benannt:
+     - Partnerlose gibt es weiter: Tagebuecher ohne Vorzimmer und Fremd-Labels mit Absicht; Altbestand aus der Zeit
+       vor der Paar-Regel; und was uebrig bleibt, wenn eine Haelfte einzeln geloescht wird. Fuer sie bleibt das Feld.
+     - Ein Fremd-Label wird hier nicht gekoppelt: es ist schreibgeschuetzt (v0.3.0), und die Kopplung schriebe ihm
+       einen Chat und dessen Gaesteliste ein. Bis 0.3.14 nahm der Speicherweg des Chats das an.
+     - Wer ein Paar wirklich trennen will, hat dafuer keinen Knopf mehr. Das ist die Entscheidung.
+   Zeuge: zeuge-paar.php.
+   ========================================================================== */
+/** Fuegt einen Chat ohne Thema und ein Thema ohne Chat zusammen. Rechte prueft der Aufrufer. Gibt true zurueck,
+   wenn gekoppelt wurde. */
+function cluster_one_paar_koppeln(string $rid, string $tid): bool {
+    $rooms   = cluster_one_get_rooms();
+    $threads = cluster_one_get_forum_threads();
+    if ($rid === '' || $tid === '' || !isset($rooms[$rid]) || !isset($threads[$tid])) {
+        return false;
+    }
+    if (cluster_one_paar_thema($rooms[$rid]) !== '' || cluster_one_paar_raum($threads[$tid]) !== '') {
+        return false;   // eine der zwei Seiten hat schon einen Partner
+    }
+    if (cluster_one_thread_is_foreign($threads[$tid])) {
+        return false;
+    }
+    cluster_one_set_room_thread_link($rid, $tid);
+    return true;
+}
+
 /** Der Projektname, wie er heute im Feld steht: der Name des Chats ohne das angehaengte „-Chat". */
 function cluster_one_projekt_name_heute(array $room): string {
     $name = trim((string) ($room['name'] ?? ''));
@@ -2801,9 +2846,17 @@ add_action('admin_post_cluster_one_room_config_save', function () {
         // synchronisierten Stand des Sync-Helfers gleich wieder überschreiben
         // (der Helfer liest/schreibt seine eigene, aktuelle Kopie).
         $linked_thread = isset($_POST['linked_thread']) ? sanitize_text_field(wp_unslash($_POST['linked_thread'])) : '';
-        $all_threads   = cluster_one_get_forum_threads();
-        if ($linked_thread === '' || isset($all_threads[$linked_thread])) {
-            cluster_one_set_room_thread_link($id, $linked_thread);
+        /* 05.12.2026 (Neo), Bismarck 0.3.15 — EIN PAAR BLEIBT EIN PAAR (siehe cluster_one_paar_koppeln).
+           Bis 0.3.14 standen hier diese drei Zeilen:
+               $all_threads   = cluster_one_get_forum_threads();
+               if ($linked_thread === '' || isset($all_threads[$linked_thread])) {
+                   cluster_one_set_room_thread_link($id, $linked_thread);
+               }
+           Ein leeres ODER FEHLENDES Feld loeste damit die Kopplung; ein genanntes Thema wurde uebernommen, auch wenn
+           es einem anderen Chat gehoerte (dem wurde es weggenommen). Jetzt: nur ein genanntes Thema, und nur wenn
+           dieser Chat und jenes Thema beide ohne Partner sind. */
+        if ($linked_thread !== '') {
+            cluster_one_paar_koppeln($id, $linked_thread);
         }
     }
     wp_safe_redirect(admin_url('admin.php?page=cluster_one_room&room=' . rawurlencode($id) . '&view=config&saved=1'));
@@ -3326,6 +3379,20 @@ add_action('admin_post_cluster_one_mute_toggle', function () {
        type === 'wp' gezeichnet); der Handler nahm einen ai:-Actor trotzdem
        entgegen. Ein Hebel, der weiter reicht als seine Tuer. */
     if (strpos($actor, 'ai:') === 0) {
+        wp_safe_redirect($base);
+        exit;
+    }
+    /* 05.12.2026 (Neo), Bismarck 0.3.14 — DEN SYSOP SCHALTET HIER NIEMAND STUMM, UND NIEMAND BEHAUPTET ES.
+       Der Kommentar von v0.9.37 weiter oben sagt, der Fahrer duerfe waehrend seiner Zeit auch den SysOp stillstellen.
+       Der Boden sagt das Gegenteil und hat das letzte Wort: cluster_one_is_muted() (kern.php) gibt fuer den SysOp
+       immer „nein" zurueck („er koennte sich sonst selbst aussperren"). Bis 0.3.13 lief ein solcher Versuch hier
+       trotzdem durch: ein Vermerk am Raum, der nichts bewirkt, ein Eintrag in der Chronik und im Chat die Zeile
+       „… hat [SysOp] fuer 15 Minuten stummgeschaltet" — und weil der Vermerk nie als „stumm" gelesen wird, schrieb
+       jeder weitere Versuch dieselbe Zeile noch einmal, statt aufzuheben. Die Seite bot den Knopf nie an; es blieb
+       die handgebaute Anfrage. Eine Zeile, die etwas behauptet, was nicht geschieht, ist schlimmer als keine.
+       Der alte Kommentar bleibt stehen, weil er die Geschichte ist. Soll der Fahrer den SysOp wirklich stillstellen
+       koennen, ist das eine Aenderung am Boden und Nemesus' Entscheidung — hier wird sie nicht still getroffen. */
+    if ($actor === 'wp:' . cluster_one_main_admin_user_id()) {
         wp_safe_redirect($base);
         exit;
     }

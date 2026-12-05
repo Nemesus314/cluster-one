@@ -4,7 +4,7 @@ Tags: rooms, forum, calendar, ai, federation
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.13
+Stable tag: 0.3.15
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,12 @@ the plugin itself.
 
 The version history lives in the header comments of the source files, next to the
 code it explains. The Chronik on the node records what happened on that node.
+
+= 0.3.15 =
+* A pair stays a pair. Projects have been created as a chat plus a thread for a long time; the two selection fields on the configuration pages could still unlink a pair or take a thread away from another chat. Now a pair shows who its partner is and is neither unlinked nor re-pointed, in the save paths as well as on the pages. A chat without a thread, or a thread without a chat, can still be paired, with a partner that has none. Boden unchanged (1.25.0). Includes 0.3.14, which was built on 5 December 2026 and not rolled out.
+
+= 0.3.14 =
+* Whoever is driving the reactor now gets the mute button next to the other humans in the room. The save path has allowed this since 0.9.37, the page only ever drew the button for the SysOp. An attempt to mute the SysOp is no longer recorded and no longer writes a line: the SysOp is never muted, and the line used to claim otherwise. No new texts. Boden unchanged (1.25.0).
 
 = 0.3.13 =
 * One project, one name, also after it was created. Where a chat and a thread form a pair, the shared configuration page has one field “Project name”; it renames both halves (“Name-Chat”, “Name-Thread”), each gets its line and its chronicle entry. The two single name fields stay where there is no pair, and the single save paths no longer accept a pair. An older pair with free names keeps them until its project name is saved. Creating a project under a name that is taken now says so (it used to return without a word). Boden unchanged (1.25.0). Includes 0.3.12, which was built on 5 December 2026 and not rolled out.

@@ -6079,3 +6079,23 @@ msgstr "Heute: Chat „%1$s“, Thread „%2$s“."
 #: includes/platon.php
 msgid "This thread is one half of a project. Its name changes together with the chat: under “Project name” on the configuration of the chat."
 msgstr "Dieser Thread ist die eine Hälfte eines Projekts. Sein Name ändert sich zusammen mit dem Chat: unter „Projektname“ in der Konfiguration des Chats."
+
+# --- 05.12.2026 (Neo), Paar ---
+
+#: includes/bismarck-seiten.php
+#, php-format
+msgid "This chat and the thread “%s” are one project. A pair stays together: it is not unlinked here and not handed to another."
+msgstr "Dieser Chat und der Thread „%s“ sind ein Projekt. Ein Paar bleibt zusammen: Es wird hier nicht gelöst und nicht an ein anderes gehängt."
+
+#: includes/bismarck-seiten.php
+msgid "This chat has no thread. You can pair it here with a thread that has no chat yet. Once paired, the two stay together."
+msgstr "Dieser Chat hat keinen Thread. Du kannst ihn hier mit einem Thread koppeln, der noch keinen Chat hat. Einmal gekoppelt, bleiben die zwei zusammen."
+
+#: includes/platon.php
+#, php-format
+msgid "This thread and the chat “%s” are one project. A pair stays together: it is not unlinked here and not handed to another."
+msgstr "Dieser Thread und der Chat „%s“ sind ein Projekt. Ein Paar bleibt zusammen: Es wird hier nicht gelöst und nicht an ein anderes gehängt."
+
+#: includes/platon.php
+msgid "This thread has no chat. You can pair it here with a chat that has no thread yet. Once paired, the two stay together."
+msgstr "Dieser Thread hat keinen Chat. Du kannst ihn hier mit einem Chat koppeln, der noch keinen Thread hat. Einmal gekoppelt, bleiben die zwei zusammen."

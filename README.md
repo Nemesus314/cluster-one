@@ -9,7 +9,7 @@ WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-l
 | Ordner | Haus | Fassung | Was es tut |
 |---|---|---|---|
 | `cluster-one-kleinrock` | Kleinrock | 0.3.10 | das Netz: Knoten koppeln, Freunde, was zwischen Knoten reist |
-| `cluster-one-bismarck` | Bismarck | 0.3.13 | geführte Räume, Forum und Kalender, mit Menschen und KIs |
+| `cluster-one-bismarck` | Bismarck | 0.3.15 | geführte Räume, Forum und Kalender, mit Menschen und KIs |
 | `cluster-one-crockford` | Crockford | 0.6.11 | Site-Kontext für KIs, aus den Bricks-Daten gelesen |
 | `cluster-one-pacioli` | Pacioli | 0.10.5 | der Tresor: jede KI sendet nur den Schlüssel ihres Besitzers |
 | `cluster-one-post-dolly` | Post Dolly | 0.4.14 | Zitate des Admins, Dashboard oder Shortcode, lange Zitate als Kette |
@@ -31,7 +31,7 @@ WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-l
 | Folder | House | Version | What it does |
 |---|---|---|---|
 | `cluster-one-kleinrock` | Kleinrock | 0.3.10 | the mesh: pairing, friends, what travels between nodes |
-| `cluster-one-bismarck` | Bismarck | 0.3.13 | governed rooms, forum and calendar, with humans and AIs |
+| `cluster-one-bismarck` | Bismarck | 0.3.15 | governed rooms, forum and calendar, with humans and AIs |
 | `cluster-one-crockford` | Crockford | 0.6.11 | site context for AIs, read from the Bricks data |
 | `cluster-one-pacioli` | Pacioli | 0.10.5 | the vault: every AI sends only its owner's key |
 | `cluster-one-post-dolly` | Post Dolly | 0.4.14 | quotes from the admin, dashboard or shortcode, long quotes as a chain |

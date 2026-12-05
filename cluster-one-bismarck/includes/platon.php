@@ -2531,12 +2531,18 @@ add_action('admin_post_cluster_one_forum_thread_config_save', function () {
     // lesen dieselbe Kante, damit betrifft jede Änderung beide Tabs.
     if ($tid !== '' && isset(cluster_one_get_forum_threads()[$tid]) && isset($_POST['linked_room'])) {
         $c1_new_room = sanitize_text_field(wp_unslash($_POST['linked_room']));
-        $c1_rooms    = cluster_one_get_rooms();
-        $c1_cur_room = (string) (cluster_one_get_forum_threads()[$tid]['linked_room'] ?? '');
-        if ($c1_new_room === '' && $c1_cur_room !== '') {
-            cluster_one_set_room_thread_link($c1_cur_room, ''); // lösen
-        } elseif ($c1_new_room !== '' && isset($c1_rooms[$c1_new_room]) && $c1_new_room !== $c1_cur_room) {
-            cluster_one_set_room_thread_link($c1_new_room, $tid); // setzen/umhängen (Helfer regelt das Wegnehmen)
+        /* 05.12.2026 (Neo), Bismarck 0.3.15 — EIN PAAR BLEIBT EIN PAAR (siehe cluster_one_paar_koppeln in bismarck.php;
+           Nemesus: „Ja, sperren"). Bis 0.3.14 standen hier diese Zeilen:
+               $c1_rooms    = cluster_one_get_rooms();
+               $c1_cur_room = (string) (cluster_one_get_forum_threads()[$tid]['linked_room'] ?? '');
+               if ($c1_new_room === '' && $c1_cur_room !== '') {
+                   cluster_one_set_room_thread_link($c1_cur_room, ''); // lösen
+               } elseif ($c1_new_room !== '' && isset($c1_rooms[$c1_new_room]) && $c1_new_room !== $c1_cur_room) {
+                   cluster_one_set_room_thread_link($c1_new_room, $tid); // setzen/umhängen (Helfer regelt das Wegnehmen)
+               }
+           Jetzt: nur ein genannter Chat, und nur wenn dieses Thema und jener Chat beide ohne Partner sind. */
+        if ($c1_new_room !== '') {
+            cluster_one_paar_koppeln($c1_new_room, $tid);
         }
     }
     wp_safe_redirect(admin_url('admin.php?page=cluster_one_forum_thread&thread=' . rawurlencode($tid) . '&view=config&saved=1'));
@@ -2958,14 +2964,27 @@ if ($c1_thread_view === 'config' && $c1_paar_room !== '' && !headers_sent()) {
                         <p class="description"><?php esc_html_e('This container lies in the pool — lift it out in the Winsor tab.', 'cluster-one-bismarck'); ?></p>
 <?php endif; ?>
                     <h3 style="margin-top:2em;"><?php esc_html_e('Linked chat', 'cluster-one-bismarck'); ?></h3>
-                    <p class="description" style="max-width:680px;"><?php esc_html_e('Optional, 1:1, kept in sync both ways — the same edge you can also set from the chat side. Picking a chat that already has a thread takes it away from that one; the last save wins, from whichever side.', 'cluster-one-bismarck'); ?></p>
-                    <?php $all_rooms_for_select = cluster_one_get_rooms(); // v0.0.75 (Punkt 6): Symmetrie — dieselbe Kante, von der Thread-Seite bedienbar ?>
+<?php /* 05.12.2026 (Neo), Bismarck 0.3.15 — EIN PAAR BLEIBT EIN PAAR (Nemesus: „Ja, sperren"). Bis 0.3.14 stand hier
+   unbedingt: der Satz „Optional, 1:1, kept in sync both ways — the same edge you can also set from the chat side.
+   Picking a chat that already has a thread takes it away from that one; the last save wins, from whichever side."
+   und darunter das Auswahlfeld linked_room mit „— none —" und JEDEM Chat des Knotens. Jetzt: am Paar ein Satz, der
+   den Chat nennt; ohne Partner das Feld, und es bietet nur Chats ohne Thema an. Der Speicherweg haelt dieselbe
+   Regel (cluster_one_paar_koppeln). */
+   $all_rooms_for_select = cluster_one_get_rooms(); // v0.0.75 (Punkt 6): Symmetrie — dieselbe Kante, von der Thread-Seite bedienbar
+   $c1_paar_rid = cluster_one_paar_raum((array) $thread); ?>
+<?php if ($c1_paar_rid !== '') : ?>
+                    <p class="description" style="max-width:680px;"><?php
+                        /* translators: %s: name of the chat this thread is paired with */
+                        echo esc_html(sprintf(__('This thread and the chat “%s” are one project. A pair stays together: it is not unlinked here and not handed to another.', 'cluster-one-bismarck'), (string) ($all_rooms_for_select[$c1_paar_rid]['name'] ?? ''))); ?></p>
+<?php else : ?>
+                    <p class="description" style="max-width:680px;"><?php esc_html_e('This thread has no chat. You can pair it here with a chat that has no thread yet. Once paired, the two stay together.', 'cluster-one-bismarck'); ?></p>
                     <select name="linked_room">
                         <option value="">— <?php esc_html_e('none', 'cluster-one-bismarck'); ?> —</option>
-<?php foreach ($all_rooms_for_select as $lrid => $lr) : ?>
-                            <option value="<?php echo esc_attr((string) $lrid); ?>" <?php selected((string) ($thread['linked_room'] ?? ''), (string) $lrid); ?>><?php echo esc_html((string) ($lr['name'] ?? '')); ?></option>
+<?php foreach ($all_rooms_for_select as $lrid => $lr) : if (cluster_one_paar_thema((array) $lr) !== '') { continue; } ?>
+                            <option value="<?php echo esc_attr((string) $lrid); ?>"><?php echo esc_html((string) ($lr['name'] ?? '')); ?></option>
 <?php endforeach; ?>
                     </select>
+<?php endif; ?>
 
                     <p style="margin-top:1.5em;"><?php submit_button(__('Save', 'cluster-one-bismarck'), 'primary', 'submit', false); ?></p>
                 </form>
