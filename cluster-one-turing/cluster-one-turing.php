@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Cluster One — Turing
  * Description:       Turing ist ein Werkzeug neben der Cluster-One-Suite. Es ist Installer und Pruefer in einem — und kann beides, weil es nicht dazugehoert. Es spielt Cluster One als SATZ auf, nicht als Stuecke: entpacken, pruefen, und den Knoten erst anfassen, wenn der ganze Satz zusammenpasst; scheitert etwas davor, ist nichts veraendert. Jedes Paket bekommt vorher eines von drei Urteilen: geprueft, abweichend, nicht gemessen.
- * Version:           4.0.8
+ * Version:           4.0.9
  * Requires PHP:      7.4
  * Author:            Nemesus
  * License:           GPL-2.0-or-later
@@ -372,6 +372,27 @@ function turing_version(): string {
     return isset($d['Version']) ? (string) $d['Version'] : '?';
 }
 }
+
+/* ==========================================================================
+   4.0.9 (05.12.2026 nachmittags, Neo) — DIE DREI RESTE. Nemesus: „Und dennoch sollten wir alles fertig bauen, was du
+   noch hast. (Turing) sozusagen auf dem aktuellen Stand." Der Block 4.0.7 nennt sie als „nicht angefasst" und als
+   Grenze; vorgefuehrt mit zeuge-turing-rest.php: 19 rot an 4.0.8. Gegen WordPress ist nichts davon gemessen.
+     1  „UNERWARTETE AUSGABE" IST KEIN NEIN. activate_plugin() traegt das Paket in die Liste der aktiven Plugins ein
+        und meldet DANACH, dass etwas ausgegeben wurde. Bis 4.0.8 zaehlte Turing das Paket als nicht eingeschaltet;
+        Marke und Sicherung blieben liegen, obwohl der Satz lief. Jetzt sieht die Hand in der Liste nach
+        (is_plugin_active): steht das Paket dort, ist es eingeschaltet, und ueber den Tabellen steht ein Hinweis
+        (neuer Griff 'hinweise', Satz: turing_inst_hinweis_satz). Auch beim Wieder-Einschalten nach einer Ruecknahme.
+     2  WAS DIE AUSWAHL ERSETZT, MUSS NICHT LESBAR SEIN. Ein Familienordner, dessen Bodenfassung sich nicht lesen
+        laesst, hielt jeden Lauf an, auch den, der genau diesen Ordner ersetzt (turing_inst_ergebnis_pruefen).
+        Bleibt er stehen, haelt er den Lauf weiter an.
+     3  DAS HANGAR-URTEIL LIEST DIE .htaccess. „Geschuetzt" hiess bis 4.0.8: eine Datei dieses Namens liegt da. Jetzt
+        muss darin eine Zeile stehen, die den Abruf verweigert (turing_hangar_htaccess_verweigert); zwei neue Urteile,
+        'htaccess-ohne-regel' und 'htaccess-unlesbar', jedes mit seinem Satz. Dazu eine benannte Grenze auf der Seite:
+        keine Warnung ueber den Kacheln ist gelesen, nicht gemessen.
+   Nur I-Saetze bewegt. Diagnostics wird trotzdem neu geschnitten und heisst wie die Quelle, 4.0.9: seine readme nannte
+   die Quelle noch „turing.php", und berichtigte Bytes brauchen eine eigene Nummer. Am Pruefer aendert sich kein Satz.
+   Das ist eine Ausnahme von der Regel Sigma (02.11.2026, „kein Upload fuer nichts"), und sie ist hier benannt.
+   ========================================================================== */
 
 /* ==========================================================================
    4.0.8 (05.12.2026, Neo) — DER KNOPF „ALTE SICHERUNG ENTFERNEN". Nemesus: „Ja, so bauen."
@@ -2246,8 +2267,19 @@ function turing_inst_ergebnis_pruefen(array $auswahl, array $liegt, array $im_ha
     $boden_neu = (string) $satz['boden'];
 
     /* Erst der dritte Ausgang. Was nicht gemessen ist, wird nicht gerechnet. */
+    /* 4.0.9 (05.12.2026, Neo) — WAS DIE AUSWAHL ERSETZT, MUSS NICHT LESBAR SEIN. Bis 4.0.8 hielt ein Familienordner,
+       dessen Bodenfassung sich nicht lesen liess, JEDEN Lauf an — auch den, der genau diesen Ordner ersetzt haette.
+       Gerechnet wird aber der Zustand DANACH (H228, im Block darueber): der ersetzte Ordner traegt dann den Boden der
+       Auswahl, und der ist gelesen. Fuer alles, was stehenbleibt, bleibt die offene Frage offen.
+
+           Wer den Ordner nicht lesen kann, den er gerade ersetzt, muss ihn nicht gelesen haben.
+
+       Die Zeile „$ersetzt = array_column($auswahl, 'ordner');" stand bis 4.0.8 acht Zeilen tiefer und steht jetzt
+       hier, weil die Schleife sie braucht. Zeuge: zeuge-turing-rest.php, E. */
+    $ersetzt = array_column($auswahl, 'ordner');
     $stumm = array();
     foreach ($liegt as $ordner => $d) {
+        if (in_array((string) $ordner, $ersetzt, true)) { continue; }
         if (empty($d['lesbar'])) { $stumm[] = (string) $ordner; }
     }
     if ($stumm) {
@@ -2258,8 +2290,7 @@ function turing_inst_ergebnis_pruefen(array $auswahl, array $liegt, array $im_ha
                               . 'danach EINEN Boden traegt — das ist NICHT GEMESSEN und nicht gruen.');
     }
 
-    /* Was die Auswahl ersetzt, faellt heraus. Was stehenbleibt, zaehlt. */
-    $ersetzt = array_column($auswahl, 'ordner');
+    /* Was die Auswahl ersetzt, faellt heraus. Was stehenbleibt, zaehlt. ($ersetzt: seit 4.0.9 weiter oben.) */
     $aktiv   = array();
     $ruhend  = array();
     foreach ($liegt as $ordner => $d) {
@@ -2751,6 +2782,21 @@ function turing_inst_zuruecknehmen(array $hand, array $gelegt, array $beiseite, 
 }
 }
 
+/* 4.0.9 (05.12.2026, Neo) — DER SATZ ZUM HINWEIS DER HAND. Eine Quelle; die Seite gibt ihn nur aus.
+   Was die Hand unter 'hinweise' nennt, sind Ordner, bei denen WordPress beim Einschalten „unerwartete Ausgabe"
+   gemeldet hat und die trotzdem in der Liste der aktiven Plugins stehen (Grund bei turing_hand_wordpress). */
+if (! function_exists('turing_inst_hinweis_satz')) {
+function turing_inst_hinweis_satz(array $ordner): string {
+    $ordner = array_values(array_unique(array_map('strval', $ordner)));
+    if (! $ordner) { return ''; }
+    $c1_eins = count($ordner) === 1;
+    return 'Beim Einschalten von ' . implode(', ', $ordner) . ' hat WordPress „unerwartete Ausgabe" gemeldet. '
+         . ($c1_eins ? 'Das Paket steht' : 'Die Pakete stehen') . ' in der Liste der aktiven Plugins und '
+         . ($c1_eins ? 'zaehlt' : 'zaehlen') . ' deshalb als eingeschaltet. Die Meldung heisst: beim Laden oder im '
+         . 'Aktivierungshaken wurde etwas ausgegeben, meist eine PHP-Warnung. Was es war, zeigt Turing nicht.';
+}
+}
+
 /* 4.0.8 (05.12.2026, Neo) — DER MENSCH RAEUMT EINE ALTE SICHERUNG. Die Regel; die Hand fasst an.
    Ohne Kreuz geschieht nichts. Die Marke geht erst, wenn von den Sicherungen nichts mehr liegt: bliebe eine
    liegen und die Marke waere fort, haette der Knoten einen Zwischenstand ohne Meldung. */
@@ -2992,6 +3038,30 @@ function turing_hangar_satz(array $c1_l): string {
 }
 }
 
+/* 4.0.9 (05.12.2026, Neo) — EINE .htaccess, IN DER NICHTS STEHT, IST KEIN SCHUTZ.
+   Der Block v3.9.12 darunter sagt es selbst: „Eine Datei, die auf diesem Server nichts tut, ist keine halbe
+   Sicherung. Sie ist eine Zusage an den, der sie sieht." Er meinte den Server, der sie nicht auswertet. Dasselbe gilt
+   fuer die Datei, in der nichts steht: bis 4.0.8 fragte turing_hangar_schutz() nur is_file('.htaccess'), und eine
+   leere Datei dieses Namens hiess auf Apache „geschuetzt" — die Warnung ueber den Kacheln verschwand.
+
+   Gesucht wird eine ganze Zeile, die den Abruf verweigert: „Require all denied" (Apache 2.4) oder „Deny from all"
+   (2.2). Gross- und Kleinschreibung und Leerraum sind gleich; eine Zeile hinter „#" zaehlt nicht.
+
+   BENANNTE GRENZEN: gesucht wird die Zeile, nicht ihr Geltungsbereich — steht sie in einem <Files>-Block, der nur
+   einen Teil der Dateien trifft, sieht Turing das nicht. Und ob der Server die Datei ueberhaupt auswertet
+   (AllowOverride), bleibt, was es war: nicht gemessen; Turing ruft den Hangar nicht selbst ab. Die Seite sagt es
+   seit heute unter den benannten Grenzen. Zeuge: zeuge-turing-rest.php, H. */
+if (! function_exists('turing_hangar_htaccess_verweigert')) {
+function turing_hangar_htaccess_verweigert(string $c1_inhalt): bool {
+    foreach ((array) preg_split('/\r\n|\r|\n/', $c1_inhalt) as $c1_z) {
+        $c1_z = trim((string) $c1_z);
+        if ($c1_z === '' || $c1_z[0] === '#') { continue; }
+        if (preg_match('/^(Require\s+all\s+denied|Deny\s+from\s+all)$/i', $c1_z)) { return true; }
+    }
+    return false;
+}
+}
+
 if (! function_exists('turing_hangar_schutz')) {
 /** v3.9.12 (23.09.2026) — WAS AM HANGAR OFFEN STEHT, UND WO ES NICHT ZUGEHT.
  *
@@ -3040,13 +3110,16 @@ if (! function_exists('turing_hangar_schutz')) {
  * SIE SCHREIBT NICHTS. Sie sieht nach. Was zu tun ist, entscheidet der
  * Mensch, und er bekommt den Text dazu von tu_hangar_schutz_satz().
  *
- * @return array{gilt:bool,index:bool,htaccess:bool,zips:int,
+ * 4.0.9: neues Feld 'regel' — true: in der .htaccess steht eine Zeile, die den Abruf verweigert; false: sie liegt
+ * da und verweigert nichts; null: keine .htaccess, oder sie liess sich nicht lesen.
+ *
+ * @return array{gilt:bool,index:bool,htaccess:bool,regel:?bool,zips:int,
  *               server:string,apache:?bool,urteil:string}
  */
 function turing_hangar_schutz(array $c1_l): array {
     $c1_pfad = (string) ($c1_l['pfad'] ?? '');
     $c1_aus  = array(
-        'gilt' => false, 'index' => false, 'htaccess' => false, 'zips' => 0,
+        'gilt' => false, 'index' => false, 'htaccess' => false, 'regel' => null, 'zips' => 0,
         'server' => '', 'apache' => null, 'urteil' => 'kein-hangar',
     );
     if ($c1_pfad === '' || ! is_dir($c1_pfad)) {
@@ -3057,6 +3130,11 @@ function turing_hangar_schutz(array $c1_l): array {
     $c1_aus['index']    = is_file($c1_pfad . '/index.php');
     $c1_aus['htaccess'] = is_file($c1_pfad . '/.htaccess');
     $c1_aus['zips']     = count(turing_hangar_zips($c1_pfad));   // 18.10.2026 (Neo): auch .ZIP
+    /* 4.0.9: die Datei wird gelesen, nicht nur gefunden (Grund bei turing_hangar_htaccess_verweigert). */
+    if ($c1_aus['htaccess']) {
+        $c1_ht = @file_get_contents($c1_pfad . '/.htaccess');
+        $c1_aus['regel'] = ($c1_ht === false) ? null : turing_hangar_htaccess_verweigert((string) $c1_ht);
+    }
 
     /* WAS DER SERVER UEBER SICH SELBST SAGT. Nicht geraten, nicht aus dem
        Betriebssystem geschlossen — und wenn er schweigt, wird geschwiegen. */
@@ -3074,17 +3152,31 @@ function turing_hangar_schutz(array $c1_l): array {
         $c1_aus['urteil'] = 'listbar';
         return $c1_aus;
     }
-    if ($c1_aus['apache'] === null) {
-        $c1_aus['urteil'] = $c1_aus['htaccess'] ? 'nicht-messbar' : 'abrufbar';
-        return $c1_aus;
-    }
+    /* 4.0.9 (05.12.2026, Neo): DIE REIHENFOLGE AB HIER IST NEU; die vier alten Ausgaenge kommen bei denselben Lagen
+       heraus wie vorher (Zeuge H6, H7). Bis 4.0.8 stand hier:
+           if ($c1_aus['apache'] === null)  { urteil = htaccess ? 'nicht-messbar' : 'abrufbar'; return; }
+           if ($c1_aus['apache'] === false) { urteil = 'abrufbar-serverregel-noetig'; return; }
+           urteil = htaccess ? 'geschuetzt' : 'abrufbar';
+       „htaccess" hiess dabei: eine Datei dieses Namens liegt da. Dazwischen stehen jetzt zwei neue Ausgaenge. */
     if ($c1_aus['apache'] === false) {
         /* Auf einem Server ohne .htaccess-Auswertung ist die Datei kein
            Schutz — ob sie daliegt oder nicht, aendert am Abruf nichts. */
         $c1_aus['urteil'] = 'abrufbar-serverregel-noetig';
         return $c1_aus;
     }
-    $c1_aus['urteil'] = $c1_aus['htaccess'] ? 'geschuetzt' : 'abrufbar';
+    if (! $c1_aus['htaccess']) {
+        $c1_aus['urteil'] = 'abrufbar';
+        return $c1_aus;
+    }
+    if ($c1_aus['regel'] === null) {
+        $c1_aus['urteil'] = 'htaccess-unlesbar';
+        return $c1_aus;
+    }
+    if ($c1_aus['regel'] === false) {
+        $c1_aus['urteil'] = 'htaccess-ohne-regel';
+        return $c1_aus;
+    }
+    $c1_aus['urteil'] = ($c1_aus['apache'] === null) ? 'nicht-messbar' : 'geschuetzt';
     return $c1_aus;
 }
 }
@@ -3109,6 +3201,14 @@ function turing_hangar_schutz_satz(array $c1_s): string {
             return 'Der Hangar hat keine .htaccess. Die Liste ist zwar zu, aber wer einen '
                  . 'Dateinamen KENNT, kann das Paket herunterladen — und die Namen stehen in jedem '
                  . 'Bericht. Auf Apache stellt eine .htaccess mit „Require all denied" das ab.';
+        /* 4.0.9: zwei neue Urteile, Grund bei turing_hangar_htaccess_verweigert. */
+        case 'htaccess-ohne-regel':
+            return 'Im Hangar liegt eine .htaccess, aber Turing findet darin keine Zeile, die den Abruf verweigert '
+                 . '(„Require all denied" oder „Deny from all"). Eine leere oder anders gemeinte .htaccess schuetzt '
+                 . 'die Pakete nicht: wer einen Dateinamen KENNT, kann das Paket herunterladen.';
+        case 'htaccess-unlesbar':
+            return 'Im Hangar liegt eine .htaccess, die Turing nicht lesen kann. Ob darin eine Zeile steht, die den '
+                 . 'Abruf verweigert, ist NICHT GEMESSEN.';
         case 'abrufbar-serverregel-noetig':
             return 'Dieser Server ist kein Apache (' . (string) ($c1_s['server'] ?? '?') . '). '
                  . 'Eine .htaccess wuerde hier NICHTS tun — sie laege herum und saehe aus wie Schutz. '
@@ -3549,6 +3649,31 @@ function turing_hand_wordpress(): array {
        Request — die Ruecknahme laeuft im selben. */
     $war_aktiv = array();
 
+    /* 4.0.9 (05.12.2026, Neo) — „UNERWARTETE AUSGABE" IST KEIN NEIN.
+       activate_plugin() (wp-admin/includes/plugin.php) laedt das Paket, laesst den Aktivierungshaken laufen, SCHREIBT
+       die Liste der aktiven Plugins — und sieht erst danach in seinen Ausgabepuffer: steht etwas darin, kommt
+       WP_Error('unexpected_output') zurueck. Das Paket ist dann eingeschaltet. Bis 4.0.8 las diese Hand nur „Fehler"
+       und meldete den Text als Grund; die Regel zaehlte das Paket als nicht eingeschaltet, Marke und Sicherung blieben
+       liegen, und der naechste Lauf hielt an der Sicherung an (4.0.7) — fuer einen Satz, der lief. Der Block 4.0.7
+       nannte das als Grenze; es war eine, die sich schliessen laesst.
+
+           Wer fragt, ob eingeschaltet wurde, sieht in der Liste nach. Eine Fehlermeldung ist keine Liste.
+
+       Also: bei genau diesem Fehler fragt die Hand is_plugin_active(). Steht das Paket in der Liste, ist die Antwort
+       „ja", und der Ordner reist als Hinweis mit (Griff 'hinweise', Satz: turing_inst_hinweis_satz). Steht es nicht
+       dort, oder ist es ein anderer Fehler, bleibt es beim Nein mit dem Grund von WordPress.
+       NICHT GEFAHREN gegen WordPress: gelesen am Quelltext (wordpress-develop, trunk, 05.12.2026), gefahren mit
+       nachgestelltem activate_plugin (zeuge-turing-rest.php, U). */
+    $hinweise = array();
+    $c1_eingeschaltet = function ($r, string $ordner, string $datei) use (&$hinweise) {
+        if (! is_wp_error($r)) { return true; }
+        if ($r->get_error_code() === 'unexpected_output' && is_plugin_active($datei)) {
+            $hinweise[] = $ordner;
+            return true;
+        }
+        return $r->get_error_message();
+    };
+
     return array(
         'entpacken' => function (string $zip, string $ziel) {
             WP_Filesystem();
@@ -3602,13 +3727,20 @@ function turing_hand_wordpress(): array {
             }
             return $aus;
         },
-        'wieder_an' => function (string $ordner) use (&$war_aktiv) {
+        'wieder_an' => function (string $ordner) use (&$war_aktiv, $c1_eingeschaltet) {
             if (! isset($war_aktiv[$ordner])) { return null; }
             if (function_exists('wp_clean_plugins_cache')) { wp_clean_plugins_cache(false); }
             $r = activate_plugin($war_aktiv[$ordner]['datei'], '', (bool) $war_aktiv[$ordner]['netz'], true);
-            if (is_wp_error($r)) { return $r->get_error_message(); }
+            /* 4.0.9: bis 4.0.8 „if (is_wp_error($r)) { return $r->get_error_message(); }" — Grund bei $c1_eingeschaltet. */
+            $c1_e = $c1_eingeschaltet($r, $ordner, (string) $war_aktiv[$ordner]['datei']);
+            if ($c1_e !== true) { return $c1_e; }
             unset($war_aktiv[$ordner]);
             return true;
+        },
+        /* 4.0.9: die Ordner, bei denen WordPress „unerwartete Ausgabe" meldete und die trotzdem laufen. Von der Seite
+           nur gerufen, wenn es den Griff gibt (isset), wie die Griffe aus 4.0.7. */
+        'hinweise' => function () use (&$hinweise) {
+            return array_values(array_unique($hinweise));
         },
         'legen' => function (string $quelle, string $ordner) use ($plugins) {
             WP_Filesystem();
@@ -3620,9 +3752,9 @@ function turing_hand_wordpress(): array {
             WP_Filesystem();
             return $wp_filesystem ? $wp_filesystem->delete($plugins . '/' . $ordner, true) : false;
         },
-        'aktivieren' => function (string $ordner, string $hauptdatei) {
-            $r = activate_plugin($hauptdatei);
-            return is_wp_error($r) ? $r->get_error_message() : true;
+        'aktivieren' => function (string $ordner, string $hauptdatei) use ($c1_eingeschaltet) {
+            /* 4.0.9: bis 4.0.8 „$r = activate_plugin($hauptdatei); return is_wp_error($r) ? $r->get_error_message() : true;" */
+            return $c1_eingeschaltet(activate_plugin($hauptdatei), $ordner, $hauptdatei);
         },
         'alt_raeumen' => function (array $liste) use ($alt) {
             global $wp_filesystem;
@@ -3968,6 +4100,13 @@ function turing_seite_installer(): void {
                . ((int) ($erg['phase'] ?? 0) < 2 ? ' Am Knoten wurde nichts veraendert.' : '')
                . '</p></div>';
         }
+    }
+
+    /* 4.0.9: was die Hand beim Einschalten notiert hat, obwohl es gelang — nach einem Lauf wie nach einer Ruecknahme.
+       Der Satz kommt aus turing_inst_hinweis_satz(); hier wird er nur ausgegeben. */
+    $c1_hinw = isset($hand['hinweise']) ? turing_inst_hinweis_satz((array) call_user_func($hand['hinweise'])) : '';
+    if ($c1_hinw !== '') {
+        echo '<div class="notice notice-warning"><p>' . esc_html($c1_hinw) . '</p></div>';
     }
 
     /* ---- Die liegengebliebene Marke. Zuerst, weil sie alles andere faerbt. */
@@ -4402,9 +4541,19 @@ function turing_seite_installer(): void {
     echo '<li><strong>Aus- und Einschalten laeuft ueber WordPress.</strong> Turing selbst schreibt keine Option; WordPress '
        . 'fuehrt aber seine Liste der aktiven Plugins in der Datenbank, und beim Einschalten laeuft der Aktivierungshaken '
        . 'jedes Pakets. Das ist der eine Weg, auf dem ein Lauf des Installers die Datenbank bewegt.</li>';
-    echo '<li><strong>Meldet WordPress beim Einschalten „unerwartete Ausgabe", zaehlt Turing das Paket als nicht '
-       . 'eingeschaltet</strong> — auch wenn es danach laeuft. Dann bleiben Marke und Sicherung liegen; was wirklich '
-       . 'laeuft, sagt die Plugin-Liste. Mehrere Websites in einem WordPress (Multisite) sind nicht gemessen.</li>';
+    /* 4.0.9 (05.12.2026, Neo): bis 4.0.8 stand hier „Meldet WordPress beim Einschalten „unerwartete Ausgabe", zaehlt
+       Turing das Paket als nicht eingeschaltet — auch wenn es danach laeuft. Dann bleiben Marke und Sicherung liegen;
+       was wirklich laeuft, sagt die Plugin-Liste. Mehrere Websites in einem WordPress (Multisite) sind nicht
+       gemessen." Die Grenze ist geschlossen (Grund bei turing_hand_wordpress); der Satz ueber Multisite bleibt. */
+    echo '<li><strong>Meldet WordPress beim Einschalten „unerwartete Ausgabe", sieht Turing in der Liste der aktiven '
+       . 'Plugins nach.</strong> Steht das Paket dort, zaehlt es als eingeschaltet, und ueber den Tabellen steht ein '
+       . 'Hinweis; steht es dort nicht, bleibt es rot. Mehrere Websites in einem WordPress (Multisite) sind nicht gemessen.</li>';
+    /* 4.0.9: neu. „Geschuetzt" ist das Urteil, bei dem die Seite NICHTS zeichnet — also muss hier stehen, was das
+       Schweigen heisst (Grund bei turing_hangar_htaccess_verweigert). */
+    echo '<li><strong>Steht ueber den Kacheln keine Warnung zum Hangar, ist das gelesen, nicht gemessen.</strong> Es heisst: '
+       . 'im Hangar liegt eine index.php, der Server nennt sich Apache oder LiteSpeed, und in der .htaccess steht eine Zeile, '
+       . 'die den Abruf verweigert. Ob der Server die Datei auswertet und ob die Zeile fuer alle Dateien gilt, prueft Turing '
+       . 'nicht; es ruft den Hangar nicht selbst ab. Sicher weiss es, wer die Adresse eines Pakets einmal im Browser aufruft.</li>';
     /* H232 — dieser Absatz behauptete bis 3.4.0, die Zeile
        Cluster-One-Entfernt stehe "heute in keinem" Paket. Gemessen in den
        fuenf Zips von Welle 5: sie steht in fuenf von fuenf, turing.php

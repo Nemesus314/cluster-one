@@ -4,7 +4,7 @@ Tags: rooms, forum, calendar, ai, federation
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.15
+Stable tag: 0.3.16
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,9 @@ the plugin itself.
 
 The version history lives in the header comments of the source files, next to the
 code it explains. The Chronik on the node records what happened on that node.
+
+= 0.3.16 =
+* German catalogue only. 8 German sentences opened with „ and closed with a straight quotation mark; they now close with “ (six of them are the Boden’s lines on the System page). The .po file had two kinds of line endings and now has one (LF). No code, no English text, no behaviour changed; Boden unchanged (1.25.0).
 
 = 0.3.15 =
 * A pair stays a pair. Projects have been created as a chat plus a thread for a long time; the two selection fields on the configuration pages could still unlink a pair or take a thread away from another chat. Now a pair shows who its partner is and is neither unlinked nor re-pointed, in the save paths as well as on the pages. A chat without a thread, or a thread without a chat, can still be paired, with a partner that has none. Boden unchanged (1.25.0). Includes 0.3.14, which was built on 5 December 2026 and not rolled out.

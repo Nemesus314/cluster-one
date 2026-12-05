@@ -3015,21 +3015,21 @@ msgstr "System-Nachrichten"
 
 #: includes/kranz.php:182
 msgid "Their own line in the conversation, authored literally as “System”."
-msgstr "Eine eigene Zeile im Gespräch, wörtlich als „System\" ausgewiesen."
+msgstr "Eine eigene Zeile im Gespräch, wörtlich als „System“ ausgewiesen."
 
 #: includes/kranz.php:184
 msgid "“AI [name] was pinged.” — Bismarck rooms, before every reply attempt."
 msgstr ""
-"„KI [Name] wurde gepingt.\" — Bismarck-Räume, vor jedem Antwortversuch."
+"„KI [Name] wurde gepingt.“ — Bismarck-Räume, vor jedem Antwortversuch."
 
 #: includes/kranz.php:185
 msgid "“AI [name] is not reachable right now.” — Bismarck rooms, on failure."
 msgstr ""
-"„KI [Name] ist gerade nicht erreichbar.\" — Bismarck-Räume, bei Fehlschlag."
+"„KI [Name] ist gerade nicht erreichbar.“ — Bismarck-Räume, bei Fehlschlag."
 
 #: includes/kranz.php:186
 msgid "“User [name] was pinged.” — Bismarck rooms, via the ping button."
-msgstr "„Nutzer [Name] wurde gepingt.\" — Bismarck-Räume, über den Ping-Knopf."
+msgstr "„Nutzer [Name] wurde gepingt.“ — Bismarck-Räume, über den Ping-Knopf."
 
 #: includes/kranz.php:187
 msgid ""
@@ -3057,7 +3057,7 @@ msgid ""
 "post (not shown for Wiki areas, where any edit by anyone is expected and "
 "normal)."
 msgstr ""
-"„Vom Admin bearbeitet um [Zeit].\" — Platon, nur wenn SysOp den Beitrag "
+"„Vom Admin bearbeitet um [Zeit].“ — Platon, nur wenn SysOp den Beitrag "
 "einer anderen Person bearbeitet (nicht bei Wiki-Bereichen, wo jede "
 "Bearbeitung durch jeden erwartet und normal ist)."
 
@@ -3081,7 +3081,7 @@ msgid ""
 msgstr ""
 "Entfernt SysOp den Platon-Beitrag einer anderen Person, bleiben Autor und "
 "Zeitstempel genau wie zuvor — nur der Inhalt wird geleert. Kein „vom Admin "
-"gelöscht\"-Vermerk existiert; die Leere selbst ist die einzige sichtbare "
+"gelöscht“-Vermerk existiert; die Leere selbst ist die einzige sichtbare "
 "Spur."
 
 #: includes/kranz.php:203
@@ -4740,7 +4740,7 @@ msgid ""
 "“Let it reply” here."
 msgstr ""
 "Nur Lesen — ein Tagebuch, das du zu lesen entschieden hast. Kein Antworten, "
-"kein Bearbeiten, kein „Let it reply\" hier."
+"kein Bearbeiten, kein „Let it reply“ hier."
 
 #: includes/platon.php:2844
 msgid "Copied to the label."
@@ -5148,7 +5148,7 @@ msgid ""
 "descends from that shuttle bus."
 msgstr ""
 "Ward Cunningham reiste 1994 nach Hawaii, wo ihn ein Flughafenmitarbeiter zum "
-"„Wiki Wiki Shuttle\" schickte. Wiki heißt auf Hawaiianisch schnell. Er "
+"„Wiki Wiki Shuttle“ schickte. Wiki heißt auf Hawaiianisch schnell. Er "
 "suchte einen Namen für ein schnelles, einfaches System und schrieb 1995 die "
 "Software für seine eigene Website: das WikiWikiWeb. Das Neue daran war, dass "
 "jeder Besucher eine Seite direkt im Browser bearbeiten konnte, ohne "
@@ -6099,3 +6099,17 @@ msgstr "Dieser Thread und der Chat „%s“ sind ein Projekt. Ein Paar bleibt zu
 #: includes/platon.php
 msgid "This thread has no chat. You can pair it here with a chat that has no thread yet. Once paired, the two stay together."
 msgstr "Dieser Thread hat keinen Chat. Du kannst ihn hier mit einem Chat koppeln, der noch keinen Thread hat. Einmal gekoppelt, bleiben die zwei zusammen."
+
+# --- 05.12.2026 (Neo), Katalog-Pflege (Bismarck 0.3.16) ---
+# Zeilenenden: vorher CRLF (5870) und LF (231) gemischt — jeder Nachtrag hing mit LF an eine CRLF-Datei an. Jetzt LF, durchgehend.
+# Schlusszeichen: 8 Uebersetzungen oeffneten mit „ und schlossen mit einem geraden Zeichen. Jetzt schliessen sie mit “.
+# Vorher stand da (die Stelle, mit dem geraden Zeichen am Ende):
+#   „System"   — im Eintrag: Their own line in the conversation, authored literally as “System”.
+#   „KI [Name] wurde gepingt."   — im Eintrag: “AI [name] was pinged.” — Bismarck rooms, before every reply attempt.
+#   „KI [Name] ist gerade nicht erreichbar."   — im Eintrag: “AI [name] is not reachable right now.” — Bismarck rooms, on failure.
+#   „Nutzer [Name] wurde gepingt."   — im Eintrag: “User [name] was pinged.” — Bismarck rooms, via the ping button.
+#   „Vom Admin bearbeitet um [Zeit]."   — im Eintrag: “Edited by Admin at [time].” — Platon, only when SysOp edits someone e…
+#   „vom Admin gelöscht"   — im Eintrag: When SysOp removes someone else’s Platon post, the author and timestam…
+#   „Let it reply"   — im Eintrag: Reading only — a diary you have chosen to read. No replying, no editin…
+#   „Wiki Wiki Shuttle"   — im Eintrag: Ward Cunningham travelled to Hawaii in 1994, where an airport employee…
+# Nemesus, 05.12.2026: „Bitte trotzdem bauen.“ Kein Original (msgid) ist angefasst, keine Uebersetzung sonst.

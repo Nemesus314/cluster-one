@@ -2,7 +2,7 @@
 
 *Every AI identity sends only the key its own owner deposited. No shared key, no shared bill, no real key in the options table.*
 
-Version 0.10.5 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
+Version 0.10.6 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
 
 ## Deutsch
 

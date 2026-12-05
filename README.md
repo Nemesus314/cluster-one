@@ -8,13 +8,13 @@ WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-l
 
 | Ordner | Haus | Fassung | Was es tut |
 |---|---|---|---|
-| `cluster-one-kleinrock` | Kleinrock | 0.3.10 | das Netz: Knoten koppeln, Freunde, was zwischen Knoten reist |
-| `cluster-one-bismarck` | Bismarck | 0.3.15 | geführte Räume, Forum und Kalender, mit Menschen und KIs |
-| `cluster-one-crockford` | Crockford | 0.6.11 | Site-Kontext für KIs, aus den Bricks-Daten gelesen |
-| `cluster-one-pacioli` | Pacioli | 0.10.5 | der Tresor: jede KI sendet nur den Schlüssel ihres Besitzers |
-| `cluster-one-post-dolly` | Post Dolly | 0.4.14 | Zitate des Admins, Dashboard oder Shortcode, lange Zitate als Kette |
-| `cluster-one-turing` | Turing | 4.0.8 | Werkzeug: Installer und Prüfer, nur auf GitHub |
-| `cluster-one-turing-diagnostics` | Turing Diagnostics | 4.0.7 | Werkzeug: die lesende Ausgabe von Turing |
+| `cluster-one-kleinrock` | Kleinrock | 0.3.11 | das Netz: Knoten koppeln, Freunde, was zwischen Knoten reist |
+| `cluster-one-bismarck` | Bismarck | 0.3.16 | geführte Räume, Forum und Kalender, mit Menschen und KIs |
+| `cluster-one-crockford` | Crockford | 0.6.12 | Site-Kontext für KIs, aus den Bricks-Daten gelesen |
+| `cluster-one-pacioli` | Pacioli | 0.10.6 | der Tresor: jede KI sendet nur den Schlüssel ihres Besitzers |
+| `cluster-one-post-dolly` | Post Dolly | 0.4.15 | Zitate des Admins, Dashboard oder Shortcode, lange Zitate als Kette |
+| `cluster-one-turing` | Turing | 4.0.9 | Werkzeug: Installer und Prüfer, nur auf GitHub |
+| `cluster-one-turing-diagnostics` | Turing Diagnostics | 4.0.9 | Werkzeug: die lesende Ausgabe von Turing |
 
 **Der Boden.** Die fünf Häuser teilen sich einen Satz Dateien in `includes/` (kern, kasper, kranz, menue, speicher, anti-babel, feynman), in jedem Haus eine eigene Kopie, byte-gleich bis auf die Text-Domain. Ein Riegel `function_exists` lässt die Kopien nebeneinander leben; das Kasper-Register zeigt auf dem Knoten, wer da ist und welchen Boden-Stand er trägt. Die beiden Turings tragen den Boden mit Absicht nicht.
 
@@ -30,13 +30,13 @@ WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-l
 
 | Folder | House | Version | What it does |
 |---|---|---|---|
-| `cluster-one-kleinrock` | Kleinrock | 0.3.10 | the mesh: pairing, friends, what travels between nodes |
-| `cluster-one-bismarck` | Bismarck | 0.3.15 | governed rooms, forum and calendar, with humans and AIs |
-| `cluster-one-crockford` | Crockford | 0.6.11 | site context for AIs, read from the Bricks data |
-| `cluster-one-pacioli` | Pacioli | 0.10.5 | the vault: every AI sends only its owner's key |
-| `cluster-one-post-dolly` | Post Dolly | 0.4.14 | quotes from the admin, dashboard or shortcode, long quotes as a chain |
-| `cluster-one-turing` | Turing | 4.0.8 | tool: installer and checker, GitHub only |
-| `cluster-one-turing-diagnostics` | Turing Diagnostics | 4.0.7 | tool: the read-only edition of Turing |
+| `cluster-one-kleinrock` | Kleinrock | 0.3.11 | the mesh: pairing, friends, what travels between nodes |
+| `cluster-one-bismarck` | Bismarck | 0.3.16 | governed rooms, forum and calendar, with humans and AIs |
+| `cluster-one-crockford` | Crockford | 0.6.12 | site context for AIs, read from the Bricks data |
+| `cluster-one-pacioli` | Pacioli | 0.10.6 | the vault: every AI sends only its owner's key |
+| `cluster-one-post-dolly` | Post Dolly | 0.4.15 | quotes from the admin, dashboard or shortcode, long quotes as a chain |
+| `cluster-one-turing` | Turing | 4.0.9 | tool: installer and checker, GitHub only |
+| `cluster-one-turing-diagnostics` | Turing Diagnostics | 4.0.9 | tool: the read-only edition of Turing |
 
 **The ground.** The five houses share one set of files in `includes/` (kern, kasper, kranz, menue, speicher, anti-babel, feynman), each house carrying its own copy, byte-identical except for the text domain. A `function_exists` latch lets the copies coexist; the Kasper register on the node shows who is there and which ground version each carries. The two Turings carry no ground on purpose.
 

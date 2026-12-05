@@ -3,7 +3,7 @@
  * Plugin Name:       Cluster One — Pacioli
  * Plugin URI:        https://christianermisch.com/
  * Description:       Each AI identity sends only the API key its own owner deposited — no shared key, no shared bill — and no real key is ever stored in the options table: what stands there is a placeholder, exchanged for the real one only as the request goes out.
- * Version:           0.10.5
+ * Version:           0.10.6
  * Requires at least: 7.0
  * Requires PHP:      7.4
  * Author:            Christian Ermisch (Nemesus)

@@ -4,7 +4,7 @@ Tags: ai, api-key, connectors, multi-user, security
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.10.5
+Stable tag: 0.10.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,9 @@ create a separate key at the provider for this site only, and set a spending
 limit there.
 
 == Changelog ==
+
+= 0.10.6 =
+* German catalogue only. 6 German sentences opened with „ and closed with a straight quotation mark; they now close with “ (six of them are the Boden’s lines on the System page). The .po file had two kinds of line endings and now has one (LF). No code, no English text, no behaviour changed; Boden unchanged (1.25.0).
 
 = 0.10.5 =
 * Boden 1.25.0: the list of system lines on the System page names one more line, the one Bismarck writes since 0.3.10 when someone is taken off the list of a chat or thread. Text only; no behaviour of the Boden moved. Nothing else in this package. Includes 0.10.4, which was built on 4 December 2026 and not rolled out.

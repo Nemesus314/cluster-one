@@ -3,7 +3,7 @@
  * Plugin Name:       Cluster One — Crockford
  * Plugin URI:        https://christianermisch.com/
  * Description:       Site context for AIs — what an AI needs to understand this site.
- * Version:           0.6.11
+ * Version:           0.6.12
  * Requires at least: 7.0
  * Requires PHP:      7.4
  * Author:            Christian Ermisch (Nemesus)
@@ -129,7 +129,7 @@ defined('ABSPATH') || exit;
        Werkzeug, das TEXT liest, zwei verschiedene Dinge.
    Also die Form des Hauses und nicht meine. */
 if (!defined('CLUSTER_ONE_CROCKFORD_VERSION')) {
-    define('CLUSTER_ONE_CROCKFORD_VERSION', '0.6.11');
+    define('CLUSTER_ONE_CROCKFORD_VERSION', '0.6.12');
 }
 
 /* Kasper zuerst. Er steht vollstaendig hinter einem function_exists-Riegel:

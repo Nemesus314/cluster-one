@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Cluster One — Turing Diagnostics
  * Description:       Reads a Cluster One node from the outside: which packages lie there and which ground (Boden) each carries, the stored state without its content (Spiegel), and the one question Pacioli cannot answer about itself — whether the key that leaves the server comes from an option row (Pacioli witness). Writes no option and no file. A tool beside the Cluster One suite; carries no Boden on purpose.
- * Version:           4.0.7
+ * Version:           4.0.9
  * Requires PHP:      7.4
  * Author:            Nemesus
  * License:           GPL-2.0-or-later
@@ -372,6 +372,36 @@ function turing_version(): string {
     return isset($d['Version']) ? (string) $d['Version'] : '?';
 }
 }
+
+/* ==========================================================================
+   4.0.9 (05.12.2026 nachmittags, Neo) — DIE DREI RESTE. Nemesus: „Und dennoch sollten wir alles fertig bauen, was du
+   noch hast. (Turing) sozusagen auf dem aktuellen Stand." Der Block 4.0.7 nennt sie als „nicht angefasst" und als
+   Grenze; vorgefuehrt mit zeuge-turing-rest.php: 19 rot an 4.0.8. Gegen WordPress ist nichts davon gemessen.
+     1  „UNERWARTETE AUSGABE" IST KEIN NEIN. activate_plugin() traegt das Paket in die Liste der aktiven Plugins ein
+        und meldet DANACH, dass etwas ausgegeben wurde. Bis 4.0.8 zaehlte Turing das Paket als nicht eingeschaltet;
+        Marke und Sicherung blieben liegen, obwohl der Satz lief. Jetzt sieht die Hand in der Liste nach
+        (is_plugin_active): steht das Paket dort, ist es eingeschaltet, und ueber den Tabellen steht ein Hinweis
+        (neuer Griff 'hinweise', Satz: turing_inst_hinweis_satz). Auch beim Wieder-Einschalten nach einer Ruecknahme.
+     2  WAS DIE AUSWAHL ERSETZT, MUSS NICHT LESBAR SEIN. Ein Familienordner, dessen Bodenfassung sich nicht lesen
+        laesst, hielt jeden Lauf an, auch den, der genau diesen Ordner ersetzt (turing_inst_ergebnis_pruefen).
+        Bleibt er stehen, haelt er den Lauf weiter an.
+     3  DAS HANGAR-URTEIL LIEST DIE .htaccess. „Geschuetzt" hiess bis 4.0.8: eine Datei dieses Namens liegt da. Jetzt
+        muss darin eine Zeile stehen, die den Abruf verweigert (turing_hangar_htaccess_verweigert); zwei neue Urteile,
+        'htaccess-ohne-regel' und 'htaccess-unlesbar', jedes mit seinem Satz. Dazu eine benannte Grenze auf der Seite:
+        keine Warnung ueber den Kacheln ist gelesen, nicht gemessen.
+   Nur I-Saetze bewegt. Diagnostics wird trotzdem neu geschnitten und heisst wie die Quelle, 4.0.9: seine readme nannte
+   die Quelle noch „turing.php", und berichtigte Bytes brauchen eine eigene Nummer. Am Pruefer aendert sich kein Satz.
+   Das ist eine Ausnahme von der Regel Sigma (02.11.2026, „kein Upload fuer nichts"), und sie ist hier benannt.
+   ========================================================================== */
+
+/* ==========================================================================
+   4.0.8 (05.12.2026, Neo) — DER KNOPF „ALTE SICHERUNG ENTFERNEN". Nemesus: „Ja, so bauen."
+   4.0.7 haelt einen Lauf an, wenn von frueher eine Sicherung im Ordner .turing-alt liegt, und sagte dazu: von Hand
+   entfernen (FTP), einen Knopf gebe es nicht. Jetzt gibt es ihn, auf der Seite des Installers, unter der Marke:
+   er zeigt, was dort liegt, verlangt ein Kreuz und entfernt die Sicherungen und die Marke. Was laeuft, fasst er
+   nicht an. Regel: turing_inst_alt_entfernen(); neuer Griff der Hand: 'sicherung_liste'. Zeuge: zeuge-turing.php, R6.
+   Nur I-Saetze bewegt: Diagnostics bleibt 4.0.7 (Regel Sigma, 02.11.2026). Gegen WordPress nicht gemessen.
+   ========================================================================== */
 
 /* ==========================================================================
    4.0.7 (04.12.2026 abends, Neo), DER WISCH — EINE DURCHSICHT, ELF ROTE ZEILEN, UND why.txt.

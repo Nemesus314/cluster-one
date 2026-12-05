@@ -4,7 +4,7 @@ Tags: installer, diagnostics, cluster one
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 4.0.8
+Stable tag: 4.0.9
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,9 @@ installs Turing first knows what it is about before any package lies on the node
 == Changelog ==
 
 The version history lives in the header comment of cluster-one-turing.php.
+
+= 4.0.9 =
+* The three leftovers named in 4.0.7, built. Installer: when WordPress reports “unexpected output” while switching a package on, Turing looks into the list of active plugins; a package that is listed counts as switched on and a notice names it (until 4.0.8 it counted as not switched on, and mark and backup stayed although the set ran). A family folder whose Boden version cannot be read no longer stops the very run that replaces it; one that stays still does. The hangar check reads the .htaccess instead of trusting its name: an empty one, or one without “Require all denied” / “Deny from all”, is no longer taken for protection. One more named limit on the installer page: no warning above the tiles is read, not measured. Installer only; Turing Diagnostics 4.0.9 is the same inspector as 4.0.7, cut from this source.
 
 = 4.0.8 =
 * Installer: a button “Alte Sicherung entfernen” under the mark. It shows what an earlier run left in the backup folder, asks for a tick, and removes the backups and the mark; what runs is not touched. Until 4.0.7 this needed FTP. Installer only: Turing Diagnostics stays at 4.0.7.

@@ -2,7 +2,7 @@
 
 *Reads a Cluster One node from the outside: which packages lie there, which ground each carries, the stored state without its content. Writes no option and no file.*
 
-Version 4.0.7 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
+Version 4.0.9 · WordPress 7.0+ (getestet mit 7.1 / tested up to 7.1) · PHP 7.4+ · GPL-2.0-or-later
 
 ## Deutsch
 

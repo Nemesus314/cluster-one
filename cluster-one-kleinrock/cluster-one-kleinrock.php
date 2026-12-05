@@ -3,7 +3,7 @@
  * Plugin Name:       Cluster One — Kleinrock
  * Plugin URI:        https://christianermisch.com/
  * Description:       The mesh for a Cluster One node — pairing, friends, and what travels between nodes.
- * Version:           0.3.10
+ * Version:           0.3.11
  * Requires at least: 7.0
  * Requires PHP:      7.4
  * Author:            Christian Ermisch (Nemesus)
@@ -129,7 +129,7 @@ defined('ABSPATH') || exit;
        Werkzeug, das TEXT liest, zwei verschiedene Dinge.
    Also die Form des Hauses und nicht meine. */
 if (!defined('CLUSTER_ONE_KLEINROCK_VERSION')) {
-    define('CLUSTER_ONE_KLEINROCK_VERSION', '0.3.10');
+    define('CLUSTER_ONE_KLEINROCK_VERSION', '0.3.11');
 }
 
 /* Kasper zuerst. Er steht vollstaendig hinter einem function_exists-Riegel:
